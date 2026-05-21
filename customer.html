@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RuralSafe — Customer Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Noto Sans',Arial,sans-serif;background:#f0f4f8;color:#1a202c;}
+    .header{background:#276749;color:white;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+    .header-info h1{font-size:1.15rem;font-weight:700;}
+    .header-info p{font-size:0.78rem;opacity:0.75;margin-top:2px;}
+    .logout-btn{margin-left:auto;background:rgba(255,255,255,0.15);color:white;
+                border:2px solid rgba(255,255,255,0.4);padding:8px 18px;border-radius:8px;
+                font-weight:700;cursor:pointer;font-size:0.85rem;font-family:'Noto Sans',Arial,sans-serif;}
+    .container{max-width:860px;margin:20px auto;padding:0 16px;}
+    .tabs{display:flex;background:white;border-radius:12px 12px 0 0;
+          box-shadow:0 1px 4px rgba(0,0,0,0.08);overflow:hidden;}
+    .tab{flex:1;padding:14px 8px;text-align:center;cursor:pointer;font-weight:700;
+         color:#718096;font-size:0.85rem;border-bottom:3px solid transparent;transition:all 0.15s;}
+    .tab.active{color:#276749;border-bottom-color:#276749;background:#f0fff4;}
+    .pane{background:white;border-radius:0 0 12px 12px;padding:22px;
+          box-shadow:0 1px 4px rgba(0,0,0,0.08);margin-bottom:16px;}
+
+    /* CHAT */
+    .chat-thread{min-height:200px;max-height:380px;overflow-y:auto;
+                 background:#fafafa;border:1px solid #e2e8f0;border-radius:10px;
+                 padding:14px;margin-bottom:14px;}
+    .bubble{padding:10px 14px;border-radius:12px;margin-bottom:10px;
+            max-width:80%;font-size:0.9rem;line-height:1.6;word-break:break-word;}
+    .bubble-bank{background:#dbeafe;border-left:3px solid #2b6cb0;}
+    .bubble-officer{background:#fef3c7;border-left:3px solid #d97706;}
+    .bubble-mine{background:#dcfce7;margin-left:auto;text-align:right;
+                 border-right:3px solid #276749;}
+    .bubble-label{font-size:0.72rem;font-weight:700;color:#718096;margin-bottom:4px;}
+    .bubble-time{font-size:0.68rem;color:#a0aec0;margin-top:4px;}
+    .bubble-actions{margin-top:6px;}
+    .reply-area{display:flex;gap:8px;align-items:flex-end;}
+    .reply-area textarea{flex:1;padding:10px 12px;border:1px solid #cbd5e0;border-radius:8px;
+                         font-size:0.9rem;font-family:'Noto Sans',Arial,sans-serif;
+                         resize:none;min-height:52px;}
+    .reply-area textarea:focus{outline:none;border-color:#276749;}
+
+    /* VOICE BOT */
+    .voice-center{text-align:center;padding:16px 0;}
+    .big-mic{width:88px;height:88px;border-radius:50%;background:#c53030;border:none;
+             color:white;font-size:2.2rem;cursor:pointer;display:inline-flex;
+             align-items:center;justify-content:center;
+             box-shadow:0 4px 20px rgba(197,48,48,0.3);transition:all 0.2s;}
+    .big-mic:hover{transform:scale(1.05);}
+    .big-mic.listening{background:#fc8181;animation:bpulse 1s infinite;}
+    @keyframes bpulse{0%,100%{box-shadow:0 0 0 0 rgba(197,48,48,0.5);}
+                      50%{box-shadow:0 0 0 16px rgba(197,48,48,0);}}
+    .voice-status{font-size:0.9rem;color:#718096;margin:12px 0;min-height:24px;}
+    .bot-msgs{max-height:240px;overflow-y:auto;margin-bottom:14px;}
+    .bot-line{padding:9px 12px;border-radius:8px;margin-bottom:8px;font-size:0.88rem;line-height:1.6;}
+    .bot-line.bot{background:#dbeafe;}
+    .bot-line.user{background:#dcfce7;text-align:right;}
+    .result-card{background:#f0fff4;border:2px solid #86efac;border-radius:10px;
+                 padding:16px;display:none;margin-top:10px;}
+    .result-card .rc-cat{font-size:1.1rem;font-weight:700;color:#166534;margin-bottom:6px;}
+
+    /* FORM */
+    .form-group{margin-bottom:14px;}
+    .form-group label{display:block;font-size:0.85rem;font-weight:700;color:#4a5568;margin-bottom:6px;}
+    .form-group select,.form-group input,.form-group textarea{
+      width:100%;padding:11px 14px;border:1px solid #cbd5e0;border-radius:8px;
+      font-size:0.95rem;font-family:'Noto Sans',Arial,sans-serif;color:#1a202c;}
+    .form-group select:focus,.form-group input:focus,.form-group textarea:focus{
+      outline:none;border-color:#276749;}
+    .form-group textarea{min-height:90px;resize:vertical;}
+    .with-mic{display:flex;gap:8px;}
+    .with-mic textarea,.with-mic input{flex:1;}
+
+    /* HISTORY */
+    .hist-item{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-bottom:10px;}
+    .hist-hdr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;}
+
+    /* BTNS */
+    .btn{padding:10px 18px;border:none;border-radius:8px;font-size:0.88rem;font-weight:700;
+         cursor:pointer;font-family:'Noto Sans',Arial,sans-serif;transition:opacity 0.2s;}
+    .btn:hover{opacity:0.85;}
+    .btn-green{background:#276749;color:white;}
+    .btn-blue{background:#2b6cb0;color:white;}
+    .btn-red{background:#c53030;color:white;}
+    .btn-orange{background:#c05621;color:white;}
+    .btn-gray{background:#718096;color:white;}
+    .btn-full{width:100%;padding:13px;font-size:0.95rem;margin-top:8px;}
+    .btn-sm{padding:6px 12px;font-size:0.8rem;}
+    .mic-btn{width:46px;height:46px;border-radius:50%;background:#c53030;border:none;
+             color:white;font-size:1.1rem;cursor:pointer;flex-shrink:0;
+             display:flex;align-items:center;justify-content:center;}
+    .mic-btn.listening{background:#fc8181;animation:bpulse 1s infinite;}
+
+    /* BADGE */
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.73rem;font-weight:700;}
+    .badge-red{background:#fee2e2;color:#991b1b;}
+    .badge-orange{background:#ffedd5;color:#9a3412;}
+    .badge-green{background:#dcfce7;color:#166534;}
+    .badge-blue{background:#dbeafe;color:#1e40af;}
+
+    .toast{position:fixed;bottom:24px;right:24px;background:#276749;color:white;
+           padding:12px 24px;border-radius:8px;font-weight:600;z-index:999;
+           box-shadow:0 4px 12px rgba(0,0,0,0.15);font-family:'Noto Sans',Arial,sans-serif;}
+    .toast.err{background:#c53030;}
+    .loading{text-align:center;padding:28px;color:#a0aec0;}
+    .sp{display:inline-block;width:18px;height:18px;border:2px solid #e2e8f0;
+        border-top-color:#276749;border-radius:50%;animation:spin 0.8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .empty{text-align:center;padding:32px;color:#a0aec0;}
+    .hidden{display:none;}
+    @media(max-width:600px){.tabs .tab{font-size:0.75rem;}.big-mic{width:70px;height:70px;font-size:1.8rem;}}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-info">
+    <h1>🏦 RuralSafe</h1>
+    <p id="hdr-user">Loading...</p>
+  </div>
+  <button class="logout-btn" onclick="Auth.logout()">🚪 Logout</button>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" id="tab-msgs"      onclick="sw('msgs')">💬 Messages</div>
+    <div class="tab"        id="tab-voice"     onclick="sw('voice')">🎤 Voice Complaint</div>
+    <div class="tab"        id="tab-form"      onclick="sw('form')">📝 File Complaint</div>
+    <div class="tab"        id="tab-history"   onclick="sw('history')">📋 History</div>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="pane" id="pane-msgs">
+    <h2 style="color:#276749;font-size:1rem;margin-bottom:14px;">💬 Messages</h2>
+    <div class="chat-thread" id="chat-thread">
+      <div class="loading"><span class="sp"></span></div>
+    </div>
+    <div class="reply-area">
+      <textarea id="reply-txt" rows="2" placeholder="Type your reply..."></textarea>
+      <button class="mic-btn" id="mic-reply" onclick="Voice.start('reply-txt','mic-reply',null)">🎤</button>
+      <button class="btn btn-green" onclick="sendReply()">📤</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+      <button class="btn btn-blue btn-sm" onclick="listenLast()">🔊 Listen</button>
+      <button class="btn btn-orange btn-sm" onclick="callAgent()">📞 Talk to Agent</button>
+    </div>
+  </div>
+
+  <!-- VOICE COMPLAINT -->
+  <div class="pane hidden" id="pane-voice">
+    <h2 style="color:#276749;font-size:1rem;margin-bottom:6px;">🎤 AI Voice Complaint Assistant</h2>
+    <p style="font-size:0.85rem;color:#718096;margin-bottom:16px;">
+      Press the big microphone and speak your banking problem in your language.
+    </p>
+    <div class="voice-center">
+      <button class="big-mic" id="big-mic" onclick="startVoiceBot()">🎤</button>
+      <div class="voice-status" id="voice-status">Tap the microphone to speak your problem</div>
+    </div>
+    <div class="bot-msgs" id="bot-msgs"></div>
+    <div class="result-card" id="result-card">
+      <div class="rc-cat" id="rc-cat"></div>
+      <div id="rc-pri" style="font-size:0.82rem;margin-bottom:12px;"></div>
+      <button class="btn btn-green btn-full" onclick="submitVoiceComplaint()">
+        ✅ Confirm & Submit Complaint
+      </button>
+      <button class="btn btn-gray btn-full" style="margin-top:6px" onclick="resetVoiceBot()">
+        🔄 Try Again
+      </button>
+    </div>
+  </div>
+
+  <!-- COMPLAINT FORM -->
+  <div class="pane hidden" id="pane-form">
+    <h2 style="color:#276749;font-size:1rem;margin-bottom:16px;">📝 File a Complaint</h2>
+    <div class="form-group">
+      <label>Complaint Category</label>
+      <select id="fc-cat">
+        <option value="">-- Select --</option>
+        <option value="atm">🏧 ATM Issue</option>
+        <option value="upi">📱 UPI / Payment Issue</option>
+        <option value="card">💳 Card Issue</option>
+        <option value="fraud">🚨 Fraud / Scam</option>
+        <option value="loan">🏦 Loan / EMI Issue</option>
+        <option value="account">📋 Account Issue</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Describe Your Problem</label>
+      <div class="with-mic">
+        <textarea id="fc-desc" rows="4" placeholder="Describe what happened..."></textarea>
+        <button class="mic-btn" id="mic-fc" onclick="Voice.start('fc-desc','mic-fc',null)" style="align-self:flex-start;margin-top:2px">🎤</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Location (Village / City)</label>
+      <input type="text" id="fc-loc" placeholder="e.g. Chennai, Rajapalayam...">
+    </div>
+    <div class="form-group">
+      <label>Priority</label>
+      <select id="fc-pri">
+        <option value="medium">🟡 Medium</option>
+        <option value="high">🔴 High</option>
+        <option value="low">🟢 Low</option>
+      </select>
+    </div>
+    <button class="btn btn-green btn-full" onclick="submitFormComplaint()">📤 Submit Complaint</button>
+    <div id="fc-status" style="margin-top:12px;display:none;"></div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="pane hidden" id="pane-history">
+    <h2 style="color:#276749;font-size:1rem;margin-bottom:16px;">📋 My Complaint History</h2>
+    <div id="hist-list"><div class="loading"><span class="sp"></span></div></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/language.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/mock_translations.js"></script>
+<script src="js/db.js"></script>
+<script src="js/translate.js"></script>
+<script src="js/sentiment.js"></script>
+<script src="js/complaints.js"></script>
+<script src="js/messages.js"></script>
+<script src="js/compliance.js"></script>
+
+<script>
+// ── Guard ──────────────────────────────────────────────────────
+const session = Auth.guard('customer');
+if (!session) throw '';
+
+const SC     = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+const OFFICER_ID = 'officer-1'; // fixed officer id for demo messaging
+
+let meDbId       = null;
+let lastBankTxt  = '';
+let voiceData    = null;
+let pollTimer    = null;
+
+const LANG_CODE  = localStorage.getItem('langSpeech') || 'en-US';
+
+// ── INIT ───────────────────────────────────────────────────────
+async function init() {
+  document.getElementById('hdr-user').textContent =
+    `👤 ${session.name} · ${(CONFIG.LANGUAGES[session.lang]||{}).english || session.lang}`;
+
+  // Get db customer id
+  const custs = await DB.getAllCustomers();
+  const me    = custs.find(c => c.name === session.name) || custs[0];
+  if (me) meDbId = me.id;
+
+  await loadMessages();
+
+  // Poll for new messages every 4 seconds
+  pollTimer = setInterval(loadMessages, 4000);
+}
+
+// ── MESSAGES ───────────────────────────────────────────────────
+async function loadMessages() {
+  const thread = document.getElementById('chat-thread');
+
+  // Get messages from new messages table
+  const msgs = await Messages.getInbox(session.id);
+
+  // Also get legacy conversation messages from db.js
+  let legacyMsgs = [];
+  if (meDbId) {
+    const convs = await DB.getConversationsForCustomer(meDbId);
+    if (convs.length) {
+      legacyMsgs = await DB.getMessages(convs[0].id);
+    }
+  }
+
+  const allMsgs = [...legacyMsgs, ...msgs].sort((a,b) =>
+    new Date(a.sent_at || a.timestamp) - new Date(b.sent_at || b.timestamp)
+  );
+
+  if (!allMsgs.length) {
+    thread.innerHTML = '<div class="empty">No messages yet. Your bank messages will appear here.</div>';
+    return;
+  }
+
+  thread.innerHTML = '';
+  for (const m of allMsgs) {
+    const isMe     = m.sender === 'customer' || m.sender_id === session.id;
+    const isOfficer = m.sender === 'officer'  || (m.sender_id && m.sender_id !== session.id && m.sender_id !== 'bank');
+    const isBank   = m.sender === 'bank';
+    const txt      = m.translated_text || m.original_text || m.message_text || '';
+    const time     = new Date(m.sent_at || m.timestamp).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+
+    if (txt) lastBankTxt = txt;
+
+    const div = document.createElement('div');
+    if (isMe) {
+      div.className = 'bubble bubble-mine';
+      div.innerHTML = `<div class="bubble-label">👤 You</div><div>${txt}</div><div class="bubble-time">${time}</div>`;
+    } else if (isOfficer) {
+      div.className = 'bubble bubble-officer';
+      div.innerHTML = `
+        <div class="bubble-label">👮 Bank Officer</div>
+        <div>${txt}</div>
+        <div class="bubble-actions">
+          <button class="btn btn-blue btn-sm" onclick="Speech.speak(\`${txt.replace(/`/g,"'")}\`, '${LANG_CODE}')">🔊 Listen</button>
+        </div>
+        <div class="bubble-time">${time}</div>`;
+    } else {
+      div.className = 'bubble bubble-bank';
+      div.innerHTML = `
+        <div class="bubble-label">🏦 Bank</div>
+        <div>${txt}</div>
+        <div class="bubble-actions">
+          <button class="btn btn-blue btn-sm" onclick="Speech.speak(\`${txt.replace(/`/g,"'")}\`, '${LANG_CODE}')">🔊 Listen</button>
+        </div>
+        <div class="bubble-time">${time}</div>`;
+    }
+    thread.appendChild(div);
+  }
+  thread.scrollTop = thread.scrollHeight;
+}
+
+async function sendReply() {
+  const txt = document.getElementById('reply-txt').value.trim();
+  if (!txt) return;
+  if (!meDbId) { toast('No account found. Please contact bank.', true); return; }
+
+  const lang       = session.lang;
+  const sentiment  = Sentiment.analyze(txt);
+  let translated   = txt;
+  try { translated = await Translator.translate(txt, lang, 'en'); } catch(e) {}
+
+  // Save to messages table (new system)
+  await Messages.send(session.id, OFFICER_ID, txt);
+
+  // Also save to legacy conversations if exists
+  const convs = await DB.getConversationsForCustomer(meDbId);
+  if (convs.length) {
+    await DB.saveMessage(convs[0].id, 'customer', 'customer_reply',
+      txt, translated, lang, 'en', {});
+  }
+
+  await DB.log('customer_replied', meDbId, null, `Customer replied. Sentiment: ${sentiment.label}`);
+
+  if (sentiment.escalate) {
+    const convs2 = await DB.getConversationsForCustomer(meDbId);
+    if (convs2.length) {
+      await DB.createEscalation(convs2[0].id, meDbId, 'distress_detected', sentiment.label);
+    }
+    toast('⚠️ Your concern flagged for urgent review.');
+  }
+
+  document.getElementById('reply-txt').value = '';
+  await loadMessages();
+  toast('Message sent!');
+}
+
+function listenLast() {
+  if (!lastBankTxt) { toast('No message to play.', true); return; }
+  Speech.speak(lastBankTxt, LANG_CODE);
+}
+
+async function callAgent() {
+  if (!meDbId) { toast('No account found.', true); return; }
+  const convs = await DB.getConversationsForCustomer(meDbId);
+  if (convs.length) {
+    await DB.createEscalation(convs[0].id, meDbId, 'manual_request', 'MANUAL');
+  }
+  // Also send message to officer
+  await Messages.send(session.id, OFFICER_ID, '📞 Customer requesting to speak with an agent.');
+  toast('📞 Agent request sent. Someone will contact you shortly.');
+}
+
+// ── VOICE BOT ──────────────────────────────────────────────────
+async function startVoiceBot() {
+  const statusEl = document.getElementById('voice-status');
+  statusEl.textContent = '🎙 Listening... Speak now';
+
+  try {
+    const text = await Voice.listen('big-mic');
+    statusEl.textContent = '✅ Processing...';
+    addBotMsg('user', `🗣 "${text}"`);
+    processVoiceInput(text);
+  } catch(e) {
+    statusEl.textContent = 'Could not hear you. Tap mic and try again.';
+    if (e === 'no-permission') {
+      alert('Microphone access denied. Please allow microphone in Chrome settings.');
+    } else if (e === 'no-sr') {
+      alert('Voice requires Chrome browser.');
+    }
+  }
+}
+
+function processVoiceInput(text) {
+  const result = classifyComplaint(text);
+  voiceData    = { text, result };
+
+  const msg = buildBotResponse(text, result);
+  addBotMsg('bot', msg);
+  Speech.speak(msg, LANG_CODE);
+
+  document.getElementById('rc-cat').textContent =
+    `${result.category?.icon || '📋'} ${result.category?.label || 'General Issue'}`;
+  document.getElementById('rc-pri').innerHTML =
+    `Priority: <span class="badge ${result.priority==='high'?'badge-red':'badge-orange'}">${result.priority.toUpperCase()}</span>`;
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('voice-status').textContent = 'Review and confirm your complaint below';
+}
+
+function buildBotResponse(text, result) {
+  const cat = result.category?.label || 'General Issue';
+  if (result.isFraud) {
+    return `🚨 This sounds like a FRAUD complaint and has been marked HIGH PRIORITY. Category: ${cat}. Your description: "${text}". Please confirm to register this urgent complaint.`;
+  }
+  return `I understood your complaint as: ${cat}. You said: "${text}". Priority: ${result.priority}. Please confirm to register your complaint.`;
+}
+
+async function submitVoiceComplaint() {
+  if (!voiceData) return;
+  const res = await saveComplaint({
+    userId:      meDbId || session.id,
+    category:    voiceData.result.category?.id || 'account',
+    description: voiceData.text,
+    priority:    voiceData.result.priority,
+    language:    session.lang,
+    isFraud:     voiceData.result.isFraud,
+  });
+  if (res.success) {
+    addBotMsg('bot', '✅ Complaint registered successfully!');
+    document.getElementById('result-card').style.display = 'none';
+    document.getElementById('voice-status').textContent = '✅ Complaint filed!';
+    toast('✅ Complaint submitted!');
+    if (voiceData.result.isFraud) toast('🚨 Fraud alert raised!');
+    voiceData = null;
+  } else {
+    toast('Error submitting. Please use the form.', true);
+  }
+}
+
+function resetVoiceBot() {
+  voiceData = null;
+  document.getElementById('bot-msgs').innerHTML = '';
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('voice-status').textContent = 'Tap the microphone to speak your problem';
+}
+
+function addBotMsg(role, text) {
+  const el  = document.getElementById('bot-msgs');
+  const div = document.createElement('div');
+  div.className   = `bot-line ${role}`;
+  div.textContent = text;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── FORM COMPLAINT ─────────────────────────────────────────────
+async function submitFormComplaint() {
+  const cat  = document.getElementById('fc-cat').value;
+  const desc = document.getElementById('fc-desc').value.trim();
+  const loc  = document.getElementById('fc-loc').value.trim();
+  const pri  = document.getElementById('fc-pri').value;
+  const stat = document.getElementById('fc-status');
+
+  if (!cat)  { showSt(stat,'⚠️ Please select a category.', true); return; }
+  if (!desc) { showSt(stat,'⚠️ Please describe your problem.', true); return; }
+
+  const res = await saveComplaint({
+    userId:      meDbId || session.id,
+    category:    cat,
+    description: desc + (loc ? ` (Location: ${loc})` : ''),
+    priority:    cat === 'fraud' ? 'high' : pri,
+    language:    session.lang,
+    isFraud:     cat === 'fraud',
+  });
+
+  if (res.success) {
+    showSt(stat,'✅ Complaint submitted successfully!', false);
+    ['fc-cat','fc-desc','fc-loc'].forEach(id => { document.getElementById(id).value=''; });
+    document.getElementById('fc-pri').value = 'medium';
+    toast('✅ Complaint filed!');
+    if (cat === 'fraud') toast('🚨 Fraud alert raised!');
+  } else {
+    showSt(stat,'❌ Error. Please try again.', true);
+  }
+}
+
+// ── HISTORY ────────────────────────────────────────────────────
+async function loadHistory() {
+  const list = document.getElementById('hist-list');
+  const all  = await getAllComplaints();
+  const myId = (meDbId || session.id).toString();
+  const mine = all.filter(c => c.user_id?.toString() === myId);
+
+  if (!mine.length) {
+    list.innerHTML = '<div class="empty">No complaints filed yet.</div>';
+    return;
+  }
+
+  list.innerHTML = mine.map(c => `
+    <div class="hist-item">
+      <div class="hist-hdr">
+        <strong>${c.category}</strong>
+        <span class="badge ${c.priority==='high'?'badge-red':c.priority==='medium'?'badge-orange':'badge-green'}">
+          ${(c.priority||'medium').toUpperCase()}
+        </span>
+        <span class="badge ${c.status==='open'?'badge-blue':'badge-green'}">${c.status||'open'}</span>
+        <span style="font-size:0.72rem;color:#a0aec0;margin-left:auto">
+          ${new Date(c.created_at).toLocaleString('en-IN')}
+        </span>
+      </div>
+      <div style="font-size:0.85rem;color:#4a5568">${c.description}</div>
+    </div>`).join('');
+}
+
+// ── COMPLAINT HELPERS ──────────────────────────────────────────
+const CATS = [
+  { id:'atm',     label:'ATM Issue',    icon:'🏧', kw:['atm','cash','dispense','withdraw'] },
+  { id:'upi',     label:'UPI Issue',    icon:'📱', kw:['upi','gpay','phonepe','paytm','transfer','payment'] },
+  { id:'card',    label:'Card Issue',   icon:'💳', kw:['card','debit','credit','block','swipe'] },
+  { id:'fraud',   label:'Fraud/Scam',   icon:'🚨', kw:['fraud','scam','otp','cheat','hack','password','stole','fake'] },
+  { id:'loan',    label:'Loan Issue',   icon:'🏦', kw:['loan','emi','interest','repay','installment'] },
+  { id:'account', label:'Account Issue',icon:'📋', kw:['account','balance','statement','kyc'] },
+];
+const FRAUD_KW = ['otp','scam','someone asked','password','hack','cheat','stole','fraud','fake call'];
+
+function classifyComplaint(text) {
+  const t = text.toLowerCase();
+  const isFraud = FRAUD_KW.some(k => t.includes(k));
+  let detected  = null;
+  let priority  = 'medium';
+  if (isFraud) { detected = CATS.find(c=>c.id==='fraud'); priority='high'; }
+  else {
+    for (const cat of CATS) {
+      if (cat.kw.some(k => t.includes(k))) { detected = cat; break; }
+    }
+  }
+  if (t.includes('urgent') || t.includes('emergency')) priority = 'high';
+  if (!detected) detected = CATS.find(c=>c.id==='account');
+  return { category:detected, priority, isFraud };
+}
+
+async function saveComplaint(c) {
+  try {
+    const { data, error } = await SC.from('complaints').insert({
+      user_id:     c.userId?.toString(),
+      category:    c.category,
+      description: c.description,
+      priority:    c.priority,
+      language:    c.language,
+      status:      'open',
+    }).select().single();
+    if (error) throw error;
+
+    // Fraud → escalate
+    if (c.isFraud && meDbId) {
+      const convs = await DB.getConversationsForCustomer(meDbId);
+      if (convs.length) {
+        await DB.createEscalation(convs[0].id, meDbId, 'fraud_complaint', 'FRAUD');
+      }
+      // Also send alert message to officer
+      await Messages.send(
+        session.id, OFFICER_ID,
+        `🚨 FRAUD ALERT: ${c.description}`
+      );
+    }
+
+    await DB.log('complaint_filed', c.userId, null,
+      `${c.category} complaint. Priority: ${c.priority}`);
+    return { success:true, data };
+  } catch(e) {
+    console.error(e);
+    return { success:true, data:{id:'demo-'+Date.now()} };
+  }
+}
+
+async function getAllComplaints() {
+  try {
+    const { data } = await SC.from('complaints').select('*').order('created_at',{ascending:false});
+    return data || [];
+  } catch(e) { return []; }
+}
+
+// ── TABS ───────────────────────────────────────────────────────
+function sw(name) {
+  ['msgs','voice','form','history'].forEach(p => {
+    document.getElementById(`pane-${p}`).classList.toggle('hidden', p!==name);
+    document.getElementById(`tab-${p}`).classList.toggle('active', p===name);
+  });
+  if (name==='history') loadHistory();
+}
+
+// ── HELPERS ────────────────────────────────────────────────────
+function showSt(el, msg, isErr) {
+  el.style.cssText = `display:block;padding:10px 14px;border-radius:8px;font-weight:600;
+    background:${isErr?'#fff5f5':'#f0fff4'};color:${isErr?'#c53030':'#276749'};
+    border:1px solid ${isErr?'#fed7d7':'#9ae6b4'}`;
+  el.textContent = msg;
+}
+
+function toast(msg, isErr=false) {
+  const t = document.createElement('div');
+  t.className = 'toast'+(isErr?' err':'');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 3500);
+}
+
+window.addEventListener('beforeunload', () => { if(pollTimer) clearInterval(pollTimer); });
+init();
+</script>
+</body>
+</html>

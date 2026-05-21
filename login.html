@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RuralSafe — Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Noto Sans',Arial,sans-serif;background:#0f172a;min-height:100vh;
+         display:flex;align-items:center;justify-content:center;padding:20px;}
+    .card{background:white;border-radius:16px;padding:32px;max-width:420px;width:100%;
+          box-shadow:0 20px 60px rgba(0,0,0,0.3);}
+    .card-header{text-align:center;margin-bottom:28px;}
+    .card-header h1{font-size:1.7rem;color:#1a365d;font-weight:700;}
+    .card-header p{color:#718096;margin-top:6px;font-size:0.92rem;}
+    .listen-row{display:flex;justify-content:center;margin-top:10px;}
+    .listen-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;
+                background:#ebf8ff;color:#2b6cb0;border:none;border-radius:20px;
+                font-size:0.82rem;font-weight:600;cursor:pointer;font-family:'Noto Sans',Arial,sans-serif;}
+    .role-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px;}
+    .role-card{border:2px solid #e2e8f0;border-radius:12px;padding:20px 10px;text-align:center;
+               cursor:pointer;transition:all 0.18s;}
+    .role-card:hover,.role-card.active{border-color:#2b6cb0;background:#ebf8ff;}
+    .role-card .r-icon{font-size:2.2rem;margin-bottom:8px;}
+    .role-card .r-name{font-size:0.9rem;font-weight:700;color:#1a202c;}
+    .form-group{margin-bottom:16px;}
+    .form-group label{display:block;font-size:0.85rem;font-weight:700;color:#4a5568;margin-bottom:6px;}
+    .input-row{display:flex;gap:8px;align-items:center;}
+    input[type=text],input[type=tel],input[type=email],
+    input[type=password],input[type=number]{
+      flex:1;padding:13px 14px;border:1px solid #cbd5e0;border-radius:8px;
+      font-size:1rem;font-family:'Noto Sans',Arial,sans-serif;color:#1a202c;}
+    input:focus{outline:none;border-color:#2b6cb0;box-shadow:0 0 0 3px rgba(43,108,176,0.1);}
+    .mic-btn{width:48px;height:48px;border-radius:50%;background:#c53030;border:none;
+             color:white;font-size:1.2rem;cursor:pointer;flex-shrink:0;
+             display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+    .mic-btn:hover{background:#9b2c2c;}
+    .mic-btn.listening{background:#fc8181;animation:pulse 1s infinite;}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(197,48,48,0.4);}
+                     50%{box-shadow:0 0 0 12px rgba(197,48,48,0);}}
+    .show-pass-btn{padding:10px 12px;background:#f7fafc;border:1px solid #e2e8f0;
+                   border-radius:6px;font-size:0.8rem;font-weight:600;cursor:pointer;
+                   color:#4a5568;font-family:'Noto Sans',Arial,sans-serif;white-space:nowrap;}
+    .btn{width:100%;padding:14px;border:none;border-radius:10px;font-size:1rem;
+         font-weight:700;cursor:pointer;font-family:'Noto Sans',Arial,sans-serif;
+         transition:opacity 0.2s;margin-top:6px;}
+    .btn:hover{opacity:0.88;}
+    .btn-primary{background:#2b6cb0;color:white;}
+    .btn-success{background:#276749;color:white;}
+    .btn-back{background:#f7fafc;color:#4a5568;border:1px solid #e2e8f0;margin-top:10px;}
+    .otp-hint{font-size:0.78rem;color:#276749;background:#f0fff4;padding:10px 14px;
+              border-radius:6px;margin-bottom:12px;font-weight:600;}
+    .status{padding:10px 14px;border-radius:8px;font-size:0.88rem;font-weight:600;
+            margin-top:12px;display:none;}
+    .status.error{background:#fff5f5;color:#c53030;border:1px solid #fed7d7;}
+    .status.success{background:#f0fff4;color:#276749;border:1px solid #9ae6b4;}
+    .demo-hint{margin-top:14px;padding:12px;background:#f7fafc;border-radius:8px;
+               font-size:0.78rem;color:#718096;text-align:center;line-height:1.8;}
+    .lang-switch{text-align:center;margin-top:16px;}
+    .lang-switch a{color:#718096;font-size:0.82rem;cursor:pointer;text-decoration:underline;}
+    .hidden{display:none;}
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <h1>🏦 RuralSafe</h1>
+    <p id="txt-selectRole">Select your role</p>
+    <div class="listen-row">
+      <button class="listen-btn" onclick="listenWelcome()">🔊 Listen</button>
+    </div>
+  </div>
+
+  <!-- STEP 1: Role -->
+  <div id="step-role">
+    <div class="role-grid">
+      <div class="role-card" id="role-customer" onclick="selectRole('customer')">
+        <div class="r-icon">👤</div>
+        <div class="r-name" id="txt-customer">Customer</div>
+      </div>
+      <div class="role-card" id="role-officer" onclick="selectRole('officer')">
+        <div class="r-icon">🏦</div>
+        <div class="r-name" id="txt-officer">Bank Officer</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2a: Customer Phone+OTP -->
+  <div id="step-customer" class="hidden">
+    <div class="form-group">
+      <label id="txt-phone">Phone Number</label>
+      <div class="input-row">
+        <input type="tel" id="inp-phone" maxlength="10">
+        <button class="mic-btn" id="mic-phone" onclick="voiceInput('inp-phone','mic-phone')">🎤</button>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btn-sendOtp" onclick="sendOtp()">
+      📱 <span id="txt-sendOtp">Send OTP</span>
+    </button>
+    <div id="otp-section" class="hidden" style="margin-top:16px">
+      <div class="otp-hint" id="otp-hint">✅ OTP sent! For demo use: <strong>123456</strong></div>
+      <div class="form-group">
+        <label id="txt-enterOtp">Enter OTP</label>
+        <div class="input-row">
+          <input type="number" id="inp-otp" placeholder="123456">
+          <button class="mic-btn" id="mic-otp" onclick="voiceInput('inp-otp','mic-otp')">🎤</button>
+        </div>
+      </div>
+      <button class="btn btn-success" onclick="verifyOtp()">
+        ✅ <span id="txt-verifyOtp">Verify & Login</span>
+      </button>
+    </div>
+    <button class="btn btn-back" onclick="goBack()">← <span id="txt-back-c">Back</span></button>
+    <div class="status" id="status-customer"></div>
+  </div>
+
+  <!-- STEP 2b: Officer login -->
+  <div id="step-officer" class="hidden">
+    <div class="form-group">
+      <label id="txt-email">Email Address</label>
+      <div class="input-row">
+        <input type="email" id="inp-email">
+        <button class="mic-btn" id="mic-email" onclick="voiceInput('inp-email','mic-email')">🎤</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label id="txt-password">Password</label>
+      <div class="input-row">
+        <input type="password" id="inp-password">
+        <button class="show-pass-btn" onclick="togglePass()">
+          <span id="txt-showPass">Show</span>
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="loginOfficer()">
+      🔐 <span id="txt-login">Login</span>
+    </button>
+    <button class="btn btn-back" onclick="goBack()">← <span id="txt-back-s">Back</span></button>
+    <div class="status" id="status-officer"></div>
+    <div class="demo-hint">
+      <strong>Demo credentials:</strong><br>
+      officer@ruralsafe.in / officer123<br>
+    </div>
+  </div>
+
+  <div class="lang-switch">
+    <a onclick="window.location.href='index.html'">🌐 Change Language</a>
+  </div>
+</div>
+
+<script src="js/language.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/voice.js"></script>
+<script>
+let passVisible = false;
+
+function applyLang() {
+  document.getElementById('txt-selectRole').textContent = Language.t('selectRole');
+  document.getElementById('txt-customer').textContent   = Language.t('customer');
+  document.getElementById('txt-officer').textContent    = Language.t('officer');
+  document.getElementById('txt-phone').textContent      = Language.t('phone');
+  document.getElementById('inp-phone').placeholder      = Language.t('enterPhone');
+  document.getElementById('txt-sendOtp').textContent    = Language.t('sendOtp');
+  document.getElementById('txt-enterOtp').textContent   = Language.t('enterOtp');
+  document.getElementById('txt-verifyOtp').textContent  = Language.t('verifyOtp');
+  document.getElementById('txt-email').textContent      = Language.t('email');
+  document.getElementById('inp-email').placeholder      = Language.t('enterEmail');
+  document.getElementById('txt-password').textContent   = Language.t('password');
+  document.getElementById('inp-password').placeholder   = Language.t('enterPassword');
+  document.getElementById('txt-login').textContent      = Language.t('login');
+  document.getElementById('txt-showPass').textContent   = Language.t('showPass');
+  document.getElementById('txt-back-c').textContent     = Language.t('back');
+  document.getElementById('txt-back-s').textContent     = Language.t('back');
+}
+
+function listenWelcome() {
+  Speech.speak(Language.t('welcome'), localStorage.getItem('langSpeech') || 'en-US');
+}
+
+function selectRole(role) {
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('active'));
+  document.getElementById(`role-${role}`)?.classList.add('active');
+  document.getElementById('step-role').classList.add('hidden');
+  if (role === 'customer') {
+    document.getElementById('step-customer').classList.remove('hidden');
+  } else {
+    document.getElementById('step-officer').classList.remove('hidden');
+  }
+}
+
+function goBack() {
+  document.getElementById('step-customer').classList.add('hidden');
+  document.getElementById('step-officer').classList.add('hidden');
+  document.getElementById('otp-section').classList.add('hidden');
+  document.getElementById('step-role').classList.remove('hidden');
+  ['inp-phone','inp-otp','inp-email','inp-password'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value='';
+  });
+  ['status-customer','status-officer'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.style.display='none';
+  });
+}
+
+async function sendOtp() {
+  const phone = document.getElementById('inp-phone').value.trim();
+  if (!phone) { showStatus('status-customer', Language.t('enterPhone'), true); return; }
+  const btn = document.getElementById('btn-sendOtp');
+  btn.disabled = true; btn.textContent = '⏳ Sending...';
+  const res = await Auth.sendOtp(phone);
+  btn.disabled = false;
+  btn.innerHTML = `📱 <span>${Language.t('sendOtp')}</span>`;
+  if (res.success) {
+    document.getElementById('otp-section').classList.remove('hidden');
+    showStatus('status-customer', Language.t('otpSent'), false);
+  } else {
+    showStatus('status-customer', Language.t(res.error || 'userNotFound'), true);
+  }
+}
+
+async function verifyOtp() {
+  const phone = document.getElementById('inp-phone').value.trim();
+  const otp   = document.getElementById('inp-otp').value.trim();
+  if (!otp) return;
+  const res = await Auth.verifyOtp(phone, otp);
+  if (res.success) {
+    showStatus('status-customer', '✅ Logging in...', false);
+    setTimeout(() => Auth.redirect(res.user.role), 700);
+  } else {
+    showStatus('status-customer', Language.t(res.error), true);
+  }
+}
+
+async function loginOfficer() {
+  const email = document.getElementById('inp-email').value.trim();
+  const pass  = document.getElementById('inp-password').value;
+  if (!email || !pass) return;
+  const res = await Auth.loginWithPassword(email, pass);
+  if (res.success) {
+    showStatus('status-officer', '✅ Logging in...', false);
+    setTimeout(() => Auth.redirect(res.user.role), 700);
+  } else {
+    showStatus('status-officer', Language.t(res.error), true);
+  }
+}
+
+function togglePass() {
+  passVisible = !passVisible;
+  document.getElementById('inp-password').type =
+    passVisible ? 'text' : 'password';
+  document.getElementById('txt-showPass').textContent =
+    Language.t(passVisible ? 'hidePass' : 'showPass');
+}
+
+function showStatus(id, msg, isError) {
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+  el.className = `status ${isError ? 'error' : 'success'}`;
+  el.textContent = msg;
+}
+
+async function voiceInput(inputId, btnId) {
+  try {
+    await Voice.start(inputId, btnId, null);
+  } catch(e) {
+    alert('Voice input requires Chrome browser.');
+  }
+}
+
+// Speech depends on synthesis — define inline for login page (no speech.js loaded here)
+const Speech = {
+  speak: (text, lang) => {
+    window.speechSynthesis?.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang  = lang || 'en-US'; u.rate = 0.88;
+    window.speechSynthesis?.speak(u);
+  }
+};
+
+applyLang();
+</script>
+</body>
+</html>

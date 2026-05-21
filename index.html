@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RuralSafe — Select Language</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Noto Sans',Arial,sans-serif;background:#0f172a;min-height:100vh;
+         display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+    .top{text-align:center;margin-bottom:32px;}
+    .top h1{font-size:2.4rem;color:white;font-weight:700;}
+    .top p{color:#90cdf4;margin-top:8px;font-size:1rem;}
+    .listen-btn{display:inline-flex;align-items:center;gap:8px;margin-top:14px;
+                padding:10px 22px;background:#2b6cb0;color:white;border:none;
+                border-radius:20px;font-size:0.9rem;font-weight:600;cursor:pointer;
+                font-family:'Noto Sans',Arial,sans-serif;}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:620px;width:100%;}
+    .lang-card{background:white;border-radius:14px;padding:22px 10px;text-align:center;
+               cursor:pointer;border:3px solid transparent;transition:all 0.18s;
+               box-shadow:0 2px 10px rgba(0,0,0,0.2);}
+    .lang-card:hover{border-color:#3182ce;transform:translateY(-3px);}
+    .lang-card:active{transform:scale(0.96);}
+    .lang-card .icon{font-size:2rem;margin-bottom:8px;}
+    .lang-card .native{font-size:1.15rem;font-weight:700;color:#1a202c;}
+    .lang-card .eng{font-size:0.75rem;color:#718096;margin-top:3px;}
+    @media(max-width:480px){.grid{grid-template-columns:repeat(2,1fr);}.top h1{font-size:1.8rem;}}
+  </style>
+</head>
+<body>
+<div class="top">
+  <h1>🏦 RuralSafe</h1>
+  <p>Select your language · भाषा चुनें · மொழி தேர்ந்தெடுக்கவும்</p>
+  <button class="listen-btn" onclick="speak()">🔊 Listen</button>
+</div>
+
+<div class="grid">
+  <div class="lang-card" onclick="go('en','en-US')">
+    <div class="icon">🇬🇧</div><div class="native">English</div><div class="eng">English</div>
+  </div>
+  <div class="lang-card" onclick="go('ta','ta-IN')">
+    <div class="icon">🌿</div><div class="native">தமிழ்</div><div class="eng">Tamil</div>
+  </div>
+  <div class="lang-card" onclick="go('hi','hi-IN')">
+    <div class="icon">🌸</div><div class="native">हिन्दी</div><div class="eng">Hindi</div>
+  </div>
+  <div class="lang-card" onclick="go('te','te-IN')">
+    <div class="icon">🌺</div><div class="native">తెలుగు</div><div class="eng">Telugu</div>
+  </div>
+  <div class="lang-card" onclick="go('kn','kn-IN')">
+    <div class="icon">🌻</div><div class="native">ಕನ್ನಡ</div><div class="eng">Kannada</div>
+  </div>
+  <div class="lang-card" onclick="go('ml','ml-IN')">
+    <div class="icon">🌴</div><div class="native">മലയാളം</div><div class="eng">Malayalam</div>
+  </div>
+  <div class="lang-card" onclick="go('bn','bn-IN')">
+    <div class="icon">🌾</div><div class="native">বাংলা</div><div class="eng">Bengali</div>
+  </div>
+  <div class="lang-card" onclick="go('mr','mr-IN')">
+    <div class="icon">🏔️</div><div class="native">मराठी</div><div class="eng">Marathi</div>
+  </div>
+  <div class="lang-card" onclick="go('gu','gu-IN')">
+    <div class="icon">🦁</div><div class="native">ગુજરાતી</div><div class="eng">Gujarati</div>
+  </div>
+  <div class="lang-card" onclick="go('pa','pa-IN')">
+    <div class="icon">🌾</div><div class="native">ਪੰਜਾਬੀ</div><div class="eng">Punjabi</div>
+  </div>
+  <div class="lang-card" onclick="go('or','or-IN')">
+    <div class="icon">🛕</div><div class="native">ଓଡ଼ିଆ</div><div class="eng">Odia</div>
+  </div>
+</div>
+
+<script>
+// Always clear session on landing here
+localStorage.removeItem('rs_session');
+sessionStorage.removeItem('just_logged_out');
+
+function go(code, speechCode) {
+  localStorage.setItem('lang', code);
+  localStorage.setItem('langSpeech', speechCode);
+  window.speechSynthesis?.cancel();
+  window.location.href = 'login.html';
+}
+
+function speak() {
+  window.speechSynthesis?.cancel();
+  const u  = new SpeechSynthesisUtterance('Welcome to RuralSafe. Please select your language.');
+  u.lang   = 'en-US';
+  u.rate   = 0.85;
+  window.speechSynthesis?.speak(u);
+}
+</script>
+</body>
+</html>

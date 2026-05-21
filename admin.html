@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RuralSafe — Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Noto Sans',Arial,sans-serif;background:#f0f4f8;color:#1a202c;}
+    .header{background:#1a365d;color:white;padding:14px 24px;display:flex;align-items:center;gap:12px;}
+    .header h1{font-size:1.2rem;font-weight:700;}
+    .header .sub{font-size:0.78rem;opacity:0.7;margin-top:2px;}
+    .logout-btn{margin-left:auto;background:rgba(255,255,255,0.15);color:white;
+                border:2px solid rgba(255,255,255,0.4);padding:8px 18px;border-radius:8px;
+                font-weight:700;cursor:pointer;font-size:0.85rem;font-family:'Noto Sans',Arial,sans-serif;}
+    .container{max-width:1000px;margin:24px auto;padding:0 16px;}
+
+    /* STATS */
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+    .stat-card{background:white;border-radius:12px;padding:18px 16px;text-align:center;
+               box-shadow:0 1px 4px rgba(0,0,0,0.08);}
+    .stat-card .num{font-size:2.2rem;font-weight:700;}
+    .stat-card .lbl{font-size:0.78rem;color:#718096;margin-top:4px;}
+    .stat-blue .num{color:#2b6cb0;}
+    .stat-red .num{color:#c53030;}
+    .stat-green .num{color:#276749;}
+    .stat-orange .num{color:#c05621;}
+
+    /* TABS */
+    .tabs{display:flex;background:white;border-radius:12px 12px 0 0;
+          box-shadow:0 1px 4px rgba(0,0,0,0.08);overflow:hidden;}
+    .tab{flex:1;padding:13px 10px;text-align:center;cursor:pointer;font-weight:700;
+         color:#718096;font-size:0.86rem;border-bottom:3px solid transparent;transition:all 0.15s;}
+    .tab.active{color:#1a365d;border-bottom-color:#1a365d;background:#ebf8ff;}
+
+    /* CARD */
+    .card{background:white;border-radius:0 0 12px 12px;padding:22px;
+          box-shadow:0 1px 4px rgba(0,0,0,0.08);margin-bottom:16px;}
+    .card-standalone{background:white;border-radius:12px;padding:22px;
+                     box-shadow:0 1px 4px rgba(0,0,0,0.08);margin-bottom:16px;}
+    .card h2{font-size:1rem;color:#1a365d;font-weight:700;margin-bottom:16px;
+             display:flex;align-items:center;gap:8px;}
+
+    /* CHART BARS */
+    .chart-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+    .chart-label{width:130px;font-size:0.82rem;color:#4a5568;text-align:right;flex-shrink:0;}
+    .chart-bar-wrap{flex:1;background:#e2e8f0;border-radius:4px;height:22px;overflow:hidden;}
+    .chart-bar{height:100%;border-radius:4px;display:flex;align-items:center;
+               padding-left:8px;font-size:0.75rem;font-weight:700;color:white;
+               transition:width 0.6s ease;min-width:28px;}
+    .chart-count{font-size:0.82rem;color:#718096;width:32px;text-align:right;}
+
+    /* TABLE */
+    table{width:100%;border-collapse:collapse;font-size:0.84rem;}
+    th{background:#1a365d;color:white;padding:10px 12px;text-align:left;font-weight:700;}
+    td{padding:9px 12px;border-bottom:1px solid #e2e8f0;}
+    tr:last-child td{border-bottom:none;}
+    tr:nth-child(even) td{background:#f7fafc;}
+
+    /* BADGE */
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.75rem;font-weight:700;}
+    .badge-red{background:#fed7d7;color:#c53030;}
+    .badge-orange{background:#feebc8;color:#c05621;}
+    .badge-green{background:#c6f6d5;color:#276749;}
+    .badge-blue{background:#ebf8ff;color:#2b6cb0;}
+    .badge-gray{background:#e2e8f0;color:#4a5568;}
+
+    /* SEND PANEL */
+    .form-group{margin-bottom:14px;}
+    .form-group label{display:block;font-size:0.85rem;font-weight:700;color:#4a5568;margin-bottom:6px;}
+    .form-group select,.form-group input,.form-group textarea{
+      width:100%;padding:10px 14px;border:1px solid #cbd5e0;border-radius:8px;
+      font-size:0.92rem;font-family:'Noto Sans',Arial,sans-serif;color:#1a202c;}
+    .form-group select:focus,.form-group input:focus,.form-group textarea:focus{
+      outline:none;border-color:#1a365d;}
+    .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .preview-box{background:#ebf8ff;border:1px solid #bee3f8;border-radius:8px;
+                 padding:14px;margin-top:12px;font-size:0.9rem;line-height:1.7;display:none;}
+    .preview-box strong{color:#276749;}
+
+    .btn{padding:10px 20px;border:none;border-radius:8px;font-size:0.9rem;font-weight:700;
+         cursor:pointer;font-family:'Noto Sans',Arial,sans-serif;transition:opacity 0.2s;}
+    .btn:hover{opacity:0.85;}
+    .btn-blue{background:#2b6cb0;color:white;}
+    .btn-green{background:#276749;color:white;}
+    .btn-navy{background:#1a365d;color:white;}
+    .btn-full{width:100%;padding:13px;font-size:1rem;margin-top:8px;}
+    .btn-sm{padding:6px 14px;font-size:0.8rem;}
+
+    /* MISC */
+    .loading{text-align:center;padding:32px;color:#a0aec0;}
+    .spinner{display:inline-block;width:18px;height:18px;border:2px solid #e2e8f0;
+             border-top-color:#1a365d;border-radius:50%;animation:spin 0.8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .empty{text-align:center;padding:36px;color:#a0aec0;}
+    .hidden{display:none;}
+    .toast{position:fixed;bottom:24px;right:24px;background:#276749;color:white;
+           padding:12px 24px;border-radius:8px;font-weight:600;z-index:999;
+           box-shadow:0 4px 12px rgba(0,0,0,0.15);font-family:'Noto Sans',Arial,sans-serif;}
+    .toast.error{background:#c53030;}
+    @media(max-width:700px){.stats-grid{grid-template-columns:repeat(2,1fr);}.slot-grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>⚙️ RuralSafe — Admin Dashboard</h1>
+    <div class="sub">Manage messages · Analytics · Templates · Audit</div>
+  </div>
+  <button class="logout-btn" onclick="Auth.logout()">🚪 Logout</button>
+</div>
+
+<div class="container">
+
+  <!-- STATS -->
+  <div class="stats-grid">
+    <div class="stat-card stat-blue">
+      <div class="num" id="st-customers">—</div>
+      <div class="lbl">Total Customers</div>
+    </div>
+    <div class="stat-card stat-green">
+      <div class="num" id="st-messages">—</div>
+      <div class="lbl">Messages Sent</div>
+    </div>
+    <div class="stat-card stat-red">
+      <div class="num" id="st-complaints">—</div>
+      <div class="lbl">Complaints Filed</div>
+    </div>
+    <div class="stat-card stat-orange">
+      <div class="num" id="st-fraud">—</div>
+      <div class="lbl">Fraud Alerts</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('send')"       id="tab-send">📤 Send Message</div>
+    <div class="tab"        onclick="switchTab('complaints')" id="tab-complaints">📋 Complaints</div>
+    <div class="tab"        onclick="switchTab('analytics')"  id="tab-analytics">📊 Analytics</div>
+    <div class="tab"        onclick="switchTab('audit')"      id="tab-audit">🔐 Audit Log</div>
+  </div>
+
+  <!-- ═══════════════ TAB: SEND MESSAGE ═══════════════ -->
+  <div id="pane-send" class="card">
+    <h2>📤 Send Bank Message to Customer</h2>
+
+    <div class="form-group">
+      <label>Select Template</label>
+      <select id="tmpl-select" onchange="onTemplateChange()">
+        <option value="">-- Choose Template --</option>
+      </select>
+    </div>
+
+    <div id="slots-area" class="hidden">
+      <div class="form-group">
+        <label>Fill Template Values</label>
+        <div class="slot-grid" id="slot-grid"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Select Customer</label>
+      <select id="cust-select">
+        <option value="">-- Choose Customer --</option>
+      </select>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+      <button class="btn btn-blue" onclick="generatePreview()">👁 Preview Message</button>
+      <button class="btn btn-green" onclick="sendMessage()">📤 Send to Customer</button>
+    </div>
+
+    <div class="preview-box" id="preview-box"></div>
+    <div id="send-status" style="margin-top:10px;display:none"></div>
+  </div>
+
+  <!-- ═══════════════ TAB: COMPLAINTS ═══════════════ -->
+  <div id="pane-complaints" class="card hidden">
+    <h2>📋 All Complaints</h2>
+    <div id="complaints-list"><div class="loading"><span class="spinner"></span></div></div>
+  </div>
+
+  <!-- ═══════════════ TAB: ANALYTICS ═══════════════ -->
+  <div id="pane-analytics" class="card hidden">
+    <h2>📊 Analytics Dashboard</h2>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+
+      <div class="card-standalone">
+        <h2 style="font-size:0.9rem;color:#1a365d;margin-bottom:14px;">📋 Complaints by Category</h2>
+        <div id="chart-category"></div>
+      </div>
+
+      <div class="card-standalone">
+        <h2 style="font-size:0.9rem;color:#1a365d;margin-bottom:14px;">🌐 Complaints by Language</h2>
+        <div id="chart-language"></div>
+      </div>
+
+    </div>
+
+    <div class="card-standalone">
+      <h2 style="font-size:0.9rem;color:#1a365d;margin-bottom:14px;">📈 Summary</h2>
+      <div id="analytics-summary"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ TAB: AUDIT ═══════════════ -->
+  <div id="pane-audit" class="card hidden">
+    <h2>🔐 Full Audit Log</h2>
+    <div id="audit-list"><div class="loading"><span class="spinner"></span></div></div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/language.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/mock_translations.js"></script>
+<script src="js/db.js"></script>
+<script src="js/translate.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/numeric-guard.js"></script>
+<script src="js/complaints.js"></script>
+<script src="js/compliance.js"></script>
+
+<script>
+const session = Auth.guard('admin');
+if (!session) throw new Error('Not authenticated');
+
+const client = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+
+let allTemplates = [];
+let allCustomers = [];
+let selectedTemplate = null;
+
+// ── INIT ───────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadStats(), loadDropdowns()]);
+}
+
+async function loadStats() {
+  try {
+    const custs = await DB.getAllCustomers();
+    document.getElementById('st-customers').textContent = custs.length;
+
+    const { data: msgs } = await client.from('messages').select('id');
+    document.getElementById('st-messages').textContent = msgs?.length || 0;
+
+    const stats = await Complaints.getStats();
+    document.getElementById('st-complaints').textContent = stats.total;
+    document.getElementById('st-fraud').textContent      = stats.fraud;
+  } catch(e) {
+    console.log('Stats error:', e);
+    ['st-customers','st-messages','st-complaints','st-fraud'].forEach(id => {
+      document.getElementById(id).textContent = '0';
+    });
+  }
+}
+
+async function loadDropdowns() {
+  allTemplates = await DB.getAllTemplates();
+  allCustomers = await DB.getAllCustomers();
+
+  const ts = document.getElementById('tmpl-select');
+  allTemplates.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = `${t.template_code.replace(/_/g,' ')} — ${t.simplified_english?.substring(0,40) || ''}...`;
+    ts.appendChild(o);
+  });
+
+  const cs = document.getElementById('cust-select');
+  allCustomers.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    const langName = CONFIG.LANGUAGES[c.preferred_language]?.english || c.preferred_language;
+    o.textContent = `${c.name} — ${langName} — ${c.city || ''}`;
+    cs.appendChild(o);
+  });
+}
+
+function onTemplateChange() {
+  const id = document.getElementById('tmpl-select').value;
+  if (!id) { document.getElementById('slots-area').classList.add('hidden'); return; }
+  selectedTemplate = allTemplates.find(t => t.id == id);
+  if (!selectedTemplate) return;
+
+  // Find slots like {amount}, {due_date}
+  const text   = selectedTemplate.simplified_english || selectedTemplate.english_text || '';
+  const slots  = [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+  const unique = [...new Set(slots)];
+
+  if (!unique.length) {
+    document.getElementById('slots-area').classList.add('hidden'); return;
+  }
+
+  document.getElementById('slots-area').classList.remove('hidden');
+  const grid = document.getElementById('slot-grid');
+  grid.innerHTML = unique.map(s => `
+    <div>
+      <label style="display:block;font-size:0.8rem;font-weight:700;color:#4a5568;margin-bottom:4px;">
+        ${s.replace(/_/g,' ').toUpperCase()}
+      </label>
+      <input type="text" id="slot-${s}" placeholder="${s.replace(/_/g,' ')}">
+    </div>`).join('');
+
+  document.getElementById('preview-box').style.display = 'none';
+}
+
+function getSlotValues() {
+  const text   = selectedTemplate?.simplified_english || selectedTemplate?.english_text || '';
+  const slots  = [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+  const unique = [...new Set(slots)];
+  const vals   = {};
+  unique.forEach(s => {
+    const el = document.getElementById(`slot-${s}`);
+    vals[s]  = el ? el.value.trim() : '';
+  });
+  return vals;
+}
+
+async function generatePreview() {
+  if (!selectedTemplate) { showToast('Select a template first.', true); return; }
+
+  const custId = document.getElementById('cust-select').value;
+  const cust   = allCustomers.find(c => c.id == custId);
+  const lang   = cust?.preferred_language || 'en';
+  const vals   = getSlotValues();
+
+  const filled = Templates.getForLanguage(selectedTemplate, lang, vals);
+  const highlighted = NumericGuard.highlight(filled);
+
+  const box = document.getElementById('preview-box');
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div style="font-size:0.78rem;color:#2b6cb0;font-weight:700;margin-bottom:8px;">
+      Preview in ${CONFIG.LANGUAGES[lang]?.english || lang} (${CONFIG.LANGUAGES[lang]?.name || ''}):
+    </div>
+    <div style="font-size:1rem;line-height:1.8;">${highlighted}</div>`;
+}
+
+async function sendMessage() {
+  if (!selectedTemplate) { showToast('Select a template.', true); return; }
+
+  const custId = document.getElementById('cust-select').value;
+  if (!custId) { showToast('Select a customer.', true); return; }
+
+  const cust = allCustomers.find(c => c.id == custId);
+  const lang = cust?.preferred_language || 'en';
+  const vals = getSlotValues();
+
+  // Fill template in English
+  const englishText = Templates.fill(
+    selectedTemplate.simplified_english || selectedTemplate.english_text || '', vals);
+
+  // Translate to customer language
+  let translated = englishText;
+  try {
+    translated = Templates.getForLanguage(selectedTemplate, lang, vals);
+  } catch(e) { console.log('Translation error:', e); }
+
+  // Create conversation
+  const conv = await DB.createConversation(cust.id, selectedTemplate.id, lang);
+  if (!conv) { showToast('Error creating conversation.', true); return; }
+
+  // Save message
+  await DB.saveMessage(
+    conv.id, 'bank', 'template',
+    englishText, translated, 'en', lang,
+    NumericGuard.extract(englishText)
+  );
+
+  await DB.log('message_sent', cust.id, conv.id,
+    `Template ${selectedTemplate.template_code} sent to ${cust.name} in ${CONFIG.LANGUAGES[lang]?.english}`);
+
+  // Show status
+  const statusEl = document.getElementById('send-status');
+  statusEl.style.display  = 'block';
+  statusEl.style.padding  = '10px 14px';
+  statusEl.style.background = '#f0fff4';
+  statusEl.style.color      = '#276749';
+  statusEl.style.borderRadius = '8px';
+  statusEl.style.fontWeight   = '600';
+  statusEl.style.border       = '1px solid #9ae6b4';
+  statusEl.textContent =
+    `✅ Message sent to ${cust.name} in ${CONFIG.LANGUAGES[lang]?.english}`;
+
+  showToast(`✅ Sent to ${cust.name}!`);
+  loadStats();
+}
+
+// ── COMPLAINTS TAB ─────────────────────────────────────────────
+async function loadComplaints() {
+  const list = document.getElementById('complaints-list');
+  const all  = await Complaints.getAll();
+
+  if (!all.length) {
+    list.innerHTML = '<div class="empty">No complaints filed yet.</div>';
+    return;
+  }
+
+  list.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>Category</th><th>Description</th><th>Priority</th>
+          <th>Language</th><th>Status</th><th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${all.map(c => `
+          <tr>
+            <td><strong>${c.category}</strong></td>
+            <td style="max-width:200px;font-size:0.82rem">${c.description?.substring(0,80)}...</td>
+            <td><span class="badge ${c.priority==='high'?'badge-red':c.priority==='medium'?'badge-orange':'badge-green'}">
+              ${c.priority?.toUpperCase()}</span></td>
+            <td>${CONFIG.LANGUAGES[c.language]?.english || c.language}</td>
+            <td><span class="badge ${c.status==='open'?'badge-blue':'badge-green'}">${c.status}</span></td>
+            <td style="font-size:0.78rem;color:#a0aec0">${new Date(c.created_at).toLocaleString('en-IN')}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── ANALYTICS ─────────────────────────────────────────────────
+async function loadAnalytics() {
+  const stats = await Complaints.getStats();
+
+  // Category chart
+  const catEl  = document.getElementById('chart-category');
+  const catMax = Math.max(...Object.values(stats.byCategory), 1);
+  const CAT_COLORS = {
+    atm:'#2b6cb0', upi:'#276749', card:'#c05621',
+    fraud:'#c53030', loan:'#6b46c1', account:'#718096'
+  };
+  catEl.innerHTML = Object.entries(stats.byCategory).map(([k, v]) => `
+    <div class="chart-row">
+      <div class="chart-label">${k}</div>
+      <div class="chart-bar-wrap">
+        <div class="chart-bar"
+          style="width:${Math.round((v/catMax)*100)}%;background:${CAT_COLORS[k]||'#718096'}">
+          ${v}
+        </div>
+      </div>
+      <div class="chart-count">${v}</div>
+    </div>`).join('') || '<div class="empty">No data yet.</div>';
+
+  // Language chart
+  const langEl  = document.getElementById('chart-language');
+  const langMax = Math.max(...Object.values(stats.byLanguage), 1);
+  const LANG_COLORS = ['#2b6cb0','#276749','#c05621','#6b46c1','#c53030','#d69e2e','#319795'];
+  langEl.innerHTML = Object.entries(stats.byLanguage).map(([k, v], i) => `
+    <div class="chart-row">
+      <div class="chart-label">${CONFIG.LANGUAGES[k]?.english || k}</div>
+      <div class="chart-bar-wrap">
+        <div class="chart-bar"
+          style="width:${Math.round((v/langMax)*100)}%;background:${LANG_COLORS[i%LANG_COLORS.length]}">
+          ${v}
+        </div>
+      </div>
+      <div class="chart-count">${v}</div>
+    </div>`).join('') || '<div class="empty">No data yet.</div>';
+
+  // Summary
+  document.getElementById('analytics-summary').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+      <div style="text-align:center;padding:16px;background:#ebf8ff;border-radius:10px;">
+        <div style="font-size:2rem;font-weight:700;color:#2b6cb0">${stats.total}</div>
+        <div style="font-size:0.8rem;color:#718096;margin-top:4px">Total Complaints</div>
+      </div>
+      <div style="text-align:center;padding:16px;background:#fff5f5;border-radius:10px;">
+        <div style="font-size:2rem;font-weight:700;color:#c53030">${stats.fraud}</div>
+        <div style="font-size:0.8rem;color:#718096;margin-top:4px">Fraud Alerts</div>
+      </div>
+      <div style="text-align:center;padding:16px;background:#fff5f5;border-radius:10px;">
+        <div style="font-size:2rem;font-weight:700;color:#c05621">${stats.high}</div>
+        <div style="font-size:0.8rem;color:#718096;margin-top:4px">High Priority</div>
+      </div>
+    </div>`;
+}
+
+// ── AUDIT ──────────────────────────────────────────────────────
+async function loadAudit() {
+  const list   = document.getElementById('audit-list');
+  const events = await DB.getAuditLog(100);
+
+  if (!events.length) {
+    list.innerHTML = '<div class="empty">No audit events yet.</div>';
+    return;
+  }
+
+  list.innerHTML = `
+    <table>
+      <thead>
+        <tr><th>Event</th><th>Description</th><th>Time</th></tr>
+      </thead>
+      <tbody>
+        ${events.map((e,i) => `
+          <tr>
+            <td><span class="badge badge-blue" style="font-size:0.72rem">${e.event_type}</span></td>
+            <td style="font-size:0.83rem;color:#4a5568">${e.description}</td>
+            <td style="font-size:0.78rem;color:#a0aec0;white-space:nowrap">
+              ${new Date(e.logged_at).toLocaleString('en-IN')}
+            </td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── TABS ───────────────────────────────────────────────────────
+function switchTab(name) {
+  const panes = ['send','complaints','analytics','audit'];
+  panes.forEach(p => {
+    document.getElementById(`pane-${p}`).classList.toggle('hidden', p !== name);
+    document.getElementById(`tab-${p}`).classList.toggle('active',  p === name);
+  });
+  if (name === 'complaints') loadComplaints();
+  if (name === 'analytics')  loadAnalytics();
+  if (name === 'audit')      loadAudit();
+}
+
+function showToast(msg, isError=false) {
+  const t = document.createElement('div');
+  t.className   = 'toast' + (isError ? ' error' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+init();
+</script>
+</body>
+</html>

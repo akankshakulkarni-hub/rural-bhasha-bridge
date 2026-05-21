@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RuralSafe — Officer Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Noto Sans',Arial,sans-serif;background:#f0f4f8;color:#1a202c;}
+    .header{background:#c05621;color:white;padding:14px 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+    .header h1{font-size:1.2rem;font-weight:700;}
+    .header p{font-size:0.78rem;opacity:0.75;margin-top:2px;}
+    .logout-btn{margin-left:auto;background:rgba(255,255,255,0.15);color:white;
+                border:2px solid rgba(255,255,255,0.4);padding:8px 18px;border-radius:8px;
+                font-weight:700;cursor:pointer;font-size:0.85rem;font-family:'Noto Sans',Arial,sans-serif;}
+    .container{max-width:960px;margin:20px auto;padding:0 16px;}
+
+    /* STATS */
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+    .stat{background:white;border-radius:10px;padding:16px;text-align:center;
+          box-shadow:0 1px 4px rgba(0,0,0,0.08);}
+    .stat .n{font-size:2rem;font-weight:700;}
+    .stat .l{font-size:0.75rem;color:#718096;margin-top:4px;}
+    .s-orange .n{color:#c05621;} .s-red .n{color:#c53030;}
+    .s-blue .n{color:#2b6cb0;}   .s-green .n{color:#276749;}
+
+    /* TABS */
+    .tabs{display:flex;background:white;border-radius:12px 12px 0 0;
+          box-shadow:0 1px 4px rgba(0,0,0,0.08);overflow:hidden;}
+    .tab{flex:1;padding:13px 8px;text-align:center;cursor:pointer;font-weight:700;
+         color:#718096;font-size:0.82rem;border-bottom:3px solid transparent;transition:all 0.15s;}
+    .tab.active{color:#c05621;border-bottom-color:#c05621;background:#fff7ed;}
+    .pane{background:white;border-radius:0 0 12px 12px;padding:22px;
+          box-shadow:0 1px 4px rgba(0,0,0,0.08);margin-bottom:16px;}
+
+    /* LAYOUT */
+    .two-col{display:grid;grid-template-columns:260px 1fr;gap:14px;}
+    .cust-list{border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;}
+    .cust-item{padding:12px 14px;cursor:pointer;border-bottom:1px solid #e2e8f0;
+               transition:background 0.12s;}
+    .cust-item:hover{background:#fff7ed;}
+    .cust-item.active{background:#fff7ed;border-left:3px solid #c05621;}
+    .cust-item .cn{font-weight:700;font-size:0.88rem;}
+    .cust-item .cl{font-size:0.75rem;color:#718096;margin-top:2px;}
+
+    /* CHAT */
+    .chat-panel{border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;}
+    .chat-hdr{background:#c05621;color:white;padding:12px 16px;font-weight:700;font-size:0.9rem;}
+    .chat-thread{height:300px;overflow-y:auto;padding:14px;background:#fafafa;}
+    .bubble{padding:10px 14px;border-radius:10px;margin-bottom:8px;
+            max-width:80%;font-size:0.88rem;line-height:1.6;word-break:break-word;}
+    .b-officer{background:#fff7ed;border-left:3px solid #c05621;margin-left:auto;text-align:right;}
+    .b-customer{background:#f0f9ff;border-left:3px solid #2b6cb0;}
+    .b-label{font-size:0.7rem;font-weight:700;color:#718096;margin-bottom:3px;}
+    .b-time{font-size:0.68rem;color:#a0aec0;margin-top:3px;}
+    .chat-input{padding:12px;border-top:1px solid #e2e8f0;background:white;}
+    .chat-input textarea{width:100%;padding:9px 12px;border:1px solid #cbd5e0;
+                         border-radius:8px;font-size:0.88rem;
+                         font-family:'Noto Sans',Arial,sans-serif;
+                         resize:none;min-height:52px;}
+    .chat-input textarea:focus{outline:none;border-color:#c05621;}
+    .chat-btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+
+    /* ESCALATIONS */
+    .esc-item{border:1px solid #fed7d7;border-radius:10px;padding:16px;
+              margin-bottom:12px;background:#fff5f5;}
+    .esc-item.resolved{background:#f0fff4;border-color:#9ae6b4;opacity:0.7;}
+    .esc-hdr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+    .resp-area{background:#f7fafc;border-radius:8px;padding:14px;border:1px solid #e2e8f0;
+               margin-top:10px;display:none;}
+    .resp-area label{display:block;font-size:0.82rem;font-weight:700;color:#4a5568;margin-bottom:6px;}
+    .preview-box{background:#f0fff4;border:1px solid #9ae6b4;border-radius:8px;
+                 padding:12px;margin-top:10px;display:none;font-size:0.88rem;line-height:1.7;}
+
+    /* COMPLAINTS TABLE */
+    .ctable{width:100%;border-collapse:collapse;font-size:0.84rem;}
+    .ctable th{background:#c05621;color:white;padding:10px 12px;text-align:left;}
+    .ctable td{padding:9px 12px;border-bottom:1px solid #e2e8f0;}
+    .ctable tr:last-child td{border-bottom:none;}
+    .ctable tr:nth-child(even) td{background:#fafafa;}
+
+    /* SEND TEMPLATE PANEL */
+    .form-group{margin-bottom:14px;}
+    .form-group label{display:block;font-size:0.85rem;font-weight:700;color:#4a5568;margin-bottom:6px;}
+    .form-group select,.form-group input{
+      width:100%;padding:10px 14px;border:1px solid #cbd5e0;border-radius:8px;
+      font-size:0.9rem;font-family:'Noto Sans',Arial,sans-serif;color:#1a202c;}
+    .form-group select:focus,.form-group input:focus{outline:none;border-color:#c05621;}
+    .slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    .tmpl-preview{background:#ebf8ff;border:1px solid #bee3f8;border-radius:8px;
+                  padding:12px;margin-top:10px;font-size:0.88rem;line-height:1.7;display:none;}
+
+    /* ANALYTICS CHARTS */
+    .chart-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+    .chart-lbl{width:120px;font-size:0.8rem;color:#4a5568;text-align:right;flex-shrink:0;}
+    .chart-wrap{flex:1;background:#e2e8f0;border-radius:4px;height:20px;overflow:hidden;}
+    .chart-bar{height:100%;border-radius:4px;display:flex;align-items:center;
+               padding-left:8px;font-size:0.72rem;font-weight:700;color:white;min-width:24px;}
+
+    /* BTNS */
+    .btn{padding:9px 18px;border:none;border-radius:8px;font-size:0.87rem;font-weight:700;
+         cursor:pointer;font-family:'Noto Sans',Arial,sans-serif;transition:opacity 0.2s;}
+    .btn:hover{opacity:0.85;}
+    .btn-orange{background:#c05621;color:white;}
+    .btn-green{background:#276749;color:white;}
+    .btn-blue{background:#2b6cb0;color:white;}
+    .btn-gray{background:#718096;color:white;}
+    .btn-full{width:100%;padding:12px;font-size:0.95rem;margin-top:6px;}
+    .btn-sm{padding:6px 12px;font-size:0.8rem;}
+
+    /* BADGE */
+    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.73rem;font-weight:700;}
+    .badge-red{background:#fee2e2;color:#991b1b;}
+    .badge-orange{background:#ffedd5;color:#9a3412;}
+    .badge-green{background:#dcfce7;color:#166534;}
+    .badge-blue{background:#dbeafe;color:#1e40af;}
+    .badge-gray{background:#e2e8f0;color:#4a5568;}
+
+    .toast{position:fixed;bottom:24px;right:24px;background:#276749;color:white;
+           padding:12px 24px;border-radius:8px;font-weight:600;z-index:999;
+           box-shadow:0 4px 12px rgba(0,0,0,0.15);font-family:'Noto Sans',Arial,sans-serif;}
+    .toast.err{background:#c53030;}
+    .loading{text-align:center;padding:28px;color:#a0aec0;}
+    .sp{display:inline-block;width:18px;height:18px;border:2px solid #e2e8f0;
+        border-top-color:#c05621;border-radius:50%;animation:spin 0.8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    .empty{text-align:center;padding:32px;color:#a0aec0;}
+    .hidden{display:none;}
+    @media(max-width:700px){.two-col{grid-template-columns:1fr;}.stats{grid-template-columns:repeat(2,1fr);}.slot-grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🚨 RuralSafe — Officer Portal</h1>
+    <p>Messaging · Escalations · Complaints · Send Templates · Analytics</p>
+  </div>
+  <button class="logout-btn" onclick="Auth.logout()">🚪 Logout</button>
+</div>
+
+<div class="container">
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat s-orange"><div class="n" id="st-esc">—</div><div class="l">Open Escalations</div></div>
+    <div class="stat s-red"><div class="n" id="st-comp">—</div><div class="l">Total Complaints</div></div>
+    <div class="stat s-blue"><div class="n" id="st-msgs">—</div><div class="l">Messages Sent</div></div>
+    <div class="stat s-green"><div class="n" id="st-cust">—</div><div class="l">Customers</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active" id="tab-chat"      onclick="sw('chat')">💬 Messages</div>
+    <div class="tab"        id="tab-esc"       onclick="sw('esc')">🚨 Escalations</div>
+    <div class="tab"        id="tab-comp"      onclick="sw('comp')">📋 Complaints</div>
+    <div class="tab"        id="tab-send"      onclick="sw('send')">📤 Send Template</div>
+    <div class="tab"        id="tab-analytics" onclick="sw('analytics')">📊 Analytics</div>
+    <div class="tab"        id="tab-audit"     onclick="sw('audit')">🔐 Audit</div>
+  </div>
+
+  <!-- ══ MESSAGES TAB ══ -->
+  <div class="pane" id="pane-chat">
+    <h2 style="font-size:1rem;color:#c05621;margin-bottom:14px;">💬 Customer Messaging</h2>
+    <div class="two-col">
+
+      <!-- Customer list -->
+      <div>
+        <div style="font-size:0.82rem;font-weight:700;color:#4a5568;margin-bottom:8px;">SELECT CUSTOMER</div>
+        <div class="cust-list" id="cust-list">
+          <div class="loading"><span class="sp"></span></div>
+        </div>
+      </div>
+
+      <!-- Chat panel -->
+      <div class="chat-panel" id="chat-panel">
+        <div class="chat-hdr" id="chat-hdr">Select a customer to start messaging</div>
+        <div class="chat-thread" id="chat-thread">
+          <div class="empty">Select a customer from the left</div>
+        </div>
+        <div class="chat-input">
+          <textarea id="officer-msg" rows="2" placeholder="Type message in English — will be translated automatically..."></textarea>
+          <div class="chat-btns">
+            <button class="btn btn-orange btn-sm" onclick="previewOfficerMsg()">👁 Preview Translation</button>
+            <button class="btn btn-green btn-sm"  onclick="sendOfficerMsg()">📤 Send Message</button>
+          </div>
+          <div id="msg-preview" class="preview-box" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ESCALATIONS TAB ══ -->
+  <div class="pane hidden" id="pane-esc">
+    <h2 style="font-size:1rem;color:#c05621;margin-bottom:14px;">🚨 Open Escalations</h2>
+    <div id="esc-list"><div class="loading"><span class="sp"></span></div></div>
+  </div>
+
+  <!-- ══ COMPLAINTS TAB ══ -->
+  <div class="pane hidden" id="pane-comp">
+    <h2 style="font-size:1rem;color:#c05621;margin-bottom:14px;">📋 All Complaints</h2>
+    <div id="comp-list"><div class="loading"><span class="sp"></span></div></div>
+  </div>
+
+  <!-- ══ SEND TEMPLATE TAB ══ -->
+  <div class="pane hidden" id="pane-send">
+    <h2 style="font-size:1rem;color:#c05621;margin-bottom:14px;">📤 Send Bank Message to Customer</h2>
+    <div class="form-group">
+      <label>Select Template</label>
+      <select id="tmpl-sel" onchange="onTmplChange()">
+        <option value="">-- Choose Template --</option>
+      </select>
+    </div>
+    <div id="slots-area" class="hidden">
+      <div class="form-group">
+        <label>Fill Values</label>
+        <div class="slot-grid" id="slot-grid"></div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Select Customer</label>
+      <select id="tmpl-cust">
+        <option value="">-- Choose Customer --</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+      <button class="btn btn-blue" onclick="previewTemplate()">👁 Preview</button>
+      <button class="btn btn-green" onclick="sendTemplate()">📤 Send</button>
+    </div>
+    <div class="tmpl-preview" id="tmpl-preview"></div>
+    <div id="send-status" style="margin-top:10px;display:none;"></div>
+  </div>
+
+  <!-- ══ ANALYTICS TAB ══ -->
+  <div class="pane hidden" id="pane-analytics">
+    <h2 style="font-size:1rem;color:#c05621;margin-bottom:16px;">📊 Analytics</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+      <div style="background:#f7fafc;border-radius:10px;padding:16px;">
+        <div style="font-size:0.85rem;font-weight:700;color:#c05621;margin-bottom:12px;">By Category</div>
+        <div id="chart-cat"></div>
+      </div>
+      <div style="background:#f7fafc;border-radius:10px;padding:16px;">
+        <div style="font-size:0.85rem;font-weight:700;color:#c05621;margin-bottom:12px;">By Language</div>
+        <div id="chart-lang"></div>
+      </div>
+    </div>
+    <div style="background:#f7fafc;border-radius:10px;padding:16px;" id="analytics-summary"></div>
+  </div>
+
+  <!-- ══ AUDIT TAB ══ -->
+  <div class="pane hidden" id="pane-audit">
+    <h2 style="font-size:1rem;color:#c05621;margin-bottom:14px;">🔐 Audit Log</h2>
+    <div id="audit-list"><div class="loading"><span class="sp"></span></div></div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/config.js"></script>
+<script src="js/language.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/mock_translations.js"></script>
+<script src="js/db.js"></script>
+<script src="js/translate.js"></script>
+<script src="js/sentiment.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/numeric-guard.js"></script>
+<script src="js/messages.js"></script>
+<script src="js/compliance.js"></script>
+
+<script>
+const session = Auth.guard('officer');
+if (!session) throw '';
+
+const SC          = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+const OFFICER_ID  = session.id; // 'u5'
+
+let allCustomers  = [];
+let allTemplates  = [];
+let selectedCust  = null;   // { id, name, preferred_language, ... }
+let pollTimer     = null;
+
+// ── INIT ───────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadStats(), loadCustomerList(), loadTemplateDropdowns()]);
+}
+
+async function loadStats() {
+  try {
+    allCustomers = await DB.getAllCustomers();
+    document.getElementById('st-cust').textContent = allCustomers.length;
+
+    const escs = await DB.getOpenEscalations();
+    document.getElementById('st-esc').textContent = escs.length;
+
+    const { data: comps } = await SC.from('complaints').select('id');
+    document.getElementById('st-comp').textContent = comps?.length || 0;
+
+    const { data: msgs } = await SC.from('messages').select('id');
+    document.getElementById('st-msgs').textContent = msgs?.length || 0;
+  } catch(e) {
+    console.log('Stats error:', e);
+    ['st-esc','st-comp','st-msgs','st-cust'].forEach(id =>
+      document.getElementById(id).textContent = '0');
+  }
+}
+
+// ── CUSTOMER LIST ──────────────────────────────────────────────
+async function loadCustomerList() {
+  allCustomers = await DB.getAllCustomers();
+  const list   = document.getElementById('cust-list');
+
+  if (!allCustomers.length) {
+    list.innerHTML = '<div class="empty">No customers found.</div>';
+    return;
+  }
+
+  list.innerHTML = allCustomers.map(c => `
+    <div class="cust-item" id="ci-${c.id}" onclick="selectCustomer(${JSON.stringify(c).replace(/"/g,'&quot;')})">
+      <div class="cn">${c.name}</div>
+      <div class="cl">${CONFIG.LANGUAGES[c.preferred_language]?.english || c.preferred_language} · ${c.city||''}</div>
+    </div>`).join('');
+}
+
+async function selectCustomer(cust) {
+  selectedCust = cust;
+  document.querySelectorAll('.cust-item').forEach(el => el.classList.remove('active'));
+  document.getElementById(`ci-${cust.id}`)?.classList.add('active');
+  document.getElementById('chat-hdr').textContent =
+    `💬 ${cust.name} — ${CONFIG.LANGUAGES[cust.preferred_language]?.english || cust.preferred_language}`;
+  await loadChatThread(cust);
+
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => loadChatThread(cust), 4000);
+}
+
+async function loadChatThread(cust) {
+  const thread = document.getElementById('chat-thread');
+  const lang   = cust.preferred_language || 'en';
+
+  // Get legacy conversation messages
+  const convs = await DB.getConversationsForCustomer(cust.id);
+  let msgs     = [];
+  if (convs.length) msgs = await DB.getMessages(convs[0].id);
+
+  // Get direct messages (new system)
+  // Find customer session id from DEMO_USERS by phone
+  const custUser = Auth.DEMO_USERS?.find(u => u.phone === cust.phone);
+  let directMsgs = [];
+  if (custUser) {
+    directMsgs = await Messages.getThread(custUser.id, OFFICER_ID);
+  }
+
+  const all = [...msgs, ...directMsgs].sort((a,b) =>
+    new Date(a.sent_at || a.timestamp) - new Date(b.sent_at || b.timestamp)
+  );
+
+  if (!all.length) {
+    thread.innerHTML = '<div class="empty">No messages yet. Send the first message!</div>';
+    return;
+  }
+
+  thread.innerHTML = '';
+  for (const m of all) {
+    const isOfficer = m.sender === 'officer' || m.sender === 'bank' ||
+                      m.sender_id === OFFICER_ID || m.sender_id === 'bank';
+    const txt  = m.translated_text || m.original_text || m.message_text || '';
+    const time = new Date(m.sent_at || m.timestamp).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+
+    const div = document.createElement('div');
+    if (isOfficer) {
+      div.className = 'bubble b-officer';
+      div.innerHTML = `<div class="b-label">👮 You (Officer)</div><div>${txt}</div><div class="b-time">${time}</div>`;
+    } else {
+      div.className = 'bubble b-customer';
+      div.innerHTML = `
+        <div class="b-label">👤 ${cust.name}</div>
+        <div>${m.original_text || txt}</div>
+        ${m.translated_text && m.translated_text !== m.original_text
+          ? `<div style="font-size:0.8rem;color:#2b6cb0;margin-top:4px">EN: ${m.translated_text}</div>` : ''}
+        <div class="b-time">${time}</div>`;
+    }
+    thread.appendChild(div);
+  }
+  thread.scrollTop = thread.scrollHeight;
+}
+
+async function previewOfficerMsg() {
+  if (!selectedCust) { toast('Select a customer first.', true); return; }
+  const txt  = document.getElementById('officer-msg').value.trim();
+  if (!txt) return;
+  const lang = selectedCust.preferred_language || 'en';
+  const prev = document.getElementById('msg-preview');
+  prev.style.display = 'block';
+  prev.textContent   = 'Translating...';
+  try {
+    const translated = await Translator.translate(txt, 'en', lang);
+    prev.innerHTML = `<strong>Preview in ${CONFIG.LANGUAGES[lang]?.english}:</strong><br>${translated}`;
+  } catch(e) {
+    prev.textContent = txt + ' (translation unavailable)';
+  }
+}
+
+async function sendOfficerMsg() {
+  if (!selectedCust) { toast('Select a customer first.', true); return; }
+  const txt  = document.getElementById('officer-msg').value.trim();
+  if (!txt) return;
+  const lang = selectedCust.preferred_language || 'en';
+
+  let translated = txt;
+  try { translated = await Translator.translate(txt, 'en', lang); } catch(e) {}
+
+  // Send via new messages system
+  const custUser = Auth.DEMO_USERS?.find(u => u.phone === selectedCust.phone);
+  if (custUser) {
+    await Messages.send(OFFICER_ID, custUser.id, translated);
+  }
+
+  // Also save to legacy conversation if exists
+  const convs = await DB.getConversationsForCustomer(selectedCust.id);
+  if (convs.length) {
+    await DB.saveMessage(convs[0].id, 'officer', 'officer_response',
+      txt, translated, 'en', lang, {});
+  }
+
+  await DB.log('officer_messaged', selectedCust.id, null,
+    `Officer sent message to ${selectedCust.name} in ${CONFIG.LANGUAGES[lang]?.english}`);
+
+  document.getElementById('officer-msg').value = '';
+  document.getElementById('msg-preview').style.display = 'none';
+  await loadChatThread(selectedCust);
+  toast(`✅ Sent to ${selectedCust.name} in ${CONFIG.LANGUAGES[lang]?.english}`);
+}
+
+// ── ESCALATIONS ────────────────────────────────────────────────
+async function loadEscalations() {
+  const list = document.getElementById('esc-list');
+  const escs = await DB.getOpenEscalations();
+
+  if (!escs.length) {
+    list.innerHTML = `<div class="empty">✅ No open escalations.<br><br>
+      <span style="font-size:0.82rem;color:#a0aec0">
+        Escalations appear when a customer replies with words like "fraud" or taps "Talk to Agent"
+      </span></div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  for (const e of escs) {
+    const msgs            = await DB.getMessages(e.conversation_id);
+    const custMsgs        = msgs.filter(m => m.sender === 'customer');
+    const lastMsg         = custMsgs[custMsgs.length - 1];
+    const lang            = e.customers?.preferred_language || 'en';
+    const langName        = CONFIG.LANGUAGES[lang]?.english || lang;
+
+    const item = document.createElement('div');
+    item.className = 'esc-item';
+    item.id = `esc-${e.id}`;
+
+    item.innerHTML = `
+      <div class="esc-hdr">
+        <strong style="font-size:1rem">${e.customers?.name || 'Customer'}</strong>
+        <span class="badge badge-red">🚨 ${e.sentiment_label || 'ALERT'}</span>
+        <span class="badge badge-orange">${(e.trigger_reason||'').replace(/_/g,' ')}</span>
+        <span class="badge badge-blue">${langName}</span>
+        <span style="font-size:0.72rem;color:#a0aec0;margin-left:auto">
+          ${new Date(e.created_at).toLocaleString('en-IN')}
+        </span>
+      </div>
+
+      ${lastMsg ? `
+        <div style="font-size:0.78rem;color:#718096;font-weight:700;margin-bottom:4px">Customer said (${langName}):</div>
+        <div style="background:#f7fafc;border-radius:6px;padding:10px;font-size:0.87rem;margin-bottom:6px">${lastMsg.original_text||''}</div>
+        <div style="font-size:0.78rem;color:#718096;font-weight:700;margin-bottom:4px">English translation:</div>
+        <div style="background:#ebf8ff;border-radius:6px;padding:10px;font-size:0.87rem;margin-bottom:10px">${lastMsg.translated_text||lastMsg.original_text||''}</div>
+      ` : `<div style="background:#feebc8;border-radius:6px;padding:10px;font-size:0.87rem;margin-bottom:10px">📞 Customer requested to speak with an agent.</div>`}
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-orange btn-sm" onclick="toggleResp('${e.id}')">✏️ Respond to Customer</button>
+        <button class="btn btn-green btn-sm" onclick="resolveEsc('${e.id}',this)">✓ Mark Resolved</button>
+        ${lastMsg ? `<button class="btn btn-blue btn-sm" onclick="Speech.speak(\`${(lastMsg.original_text||'').replace(/`/g,"'")}\`, '${CONFIG.LANGUAGES[lang]?.speechCode||'hi-IN'}')">🔊 Hear</button>` : ''}
+      </div>
+
+      <div class="resp-area" id="resp-${e.id}">
+        <label>Type response in English — auto-translated to ${langName} for customer:</label>
+        <textarea id="rt-${e.id}" style="width:100%;padding:9px 12px;border:1px solid #cbd5e0;border-radius:8px;font-size:0.88rem;font-family:'Noto Sans',Arial,sans-serif;min-height:70px;resize:vertical;margin-top:6px;" placeholder="e.g. We have reviewed your complaint..."></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn btn-blue btn-sm" onclick="previewEscResp('${e.id}','${lang}')">👁 Preview</button>
+          <button class="btn btn-green btn-sm" onclick="sendEscResp('${e.id}','${e.conversation_id}','${e.customer_id}','${lang}')">📤 Send to Customer</button>
+        </div>
+        <div class="preview-box" id="ep-${e.id}"></div>
+      </div>`;
+
+    list.appendChild(item);
+  }
+}
+
+function toggleResp(id) {
+  const area = document.getElementById(`resp-${id}`);
+  if (!area) return;
+  area.style.display = area.style.display === 'none' ? 'block' : 'none';
+  if (area.style.display === 'block') document.getElementById(`rt-${id}`)?.focus();
+}
+
+async function previewEscResp(id, lang) {
+  const txt  = document.getElementById(`rt-${id}`)?.value.trim();
+  if (!txt) return;
+  const prev = document.getElementById(`ep-${id}`);
+  prev.style.display = 'block';
+  prev.textContent   = 'Translating...';
+  try {
+    const tr = await Translator.translate(txt, 'en', lang);
+    prev.innerHTML = `<strong>Preview in ${CONFIG.LANGUAGES[lang]?.english}:</strong><br>${tr}`;
+  } catch(e) { prev.textContent = txt; }
+}
+
+async function sendEscResp(escId, convId, custId, lang) {
+  const txt = document.getElementById(`rt-${escId}`)?.value.trim();
+  if (!txt) return;
+  let translated = txt;
+  try { translated = await Translator.translate(txt, 'en', lang); } catch(e) {}
+
+  await DB.saveMessage(convId, 'officer', 'officer_response',
+    txt, translated, 'en', lang, {});
+  await DB.resolveEscalation(escId, `Officer responded: ${txt.substring(0,80)}`);
+  await DB.log('officer_responded', custId, convId,
+    `Officer responded, translated to ${CONFIG.LANGUAGES[lang]?.english}`);
+
+  // Also send via new messages system
+  const custDbRecord = allCustomers.find(c => c.id?.toString() === custId?.toString());
+  if (custDbRecord) {
+    const custUser = Auth.DEMO_USERS?.find(u => u.phone === custDbRecord.phone);
+    if (custUser) await Messages.send(OFFICER_ID, custUser.id, translated);
+  }
+
+  document.getElementById(`esc-${escId}`)?.classList.add('resolved');
+  document.getElementById(`resp-${escId}`).style.display = 'none';
+  toast(`✅ Response sent in ${CONFIG.LANGUAGES[lang]?.english}`);
+  loadStats();
+}
+
+async function resolveEsc(id, btn) {
+  await DB.resolveEscalation(id, 'Resolved by officer.');
+  document.getElementById(`esc-${id}`)?.classList.add('resolved');
+  btn.textContent = '✓ Resolved'; btn.disabled = true;
+  toast('Escalation resolved.'); loadStats();
+}
+
+// ── COMPLAINTS ─────────────────────────────────────────────────
+async function loadComplaints() {
+  const list = document.getElementById('comp-list');
+  try {
+    const { data } = await SC.from('complaints').select('*').order('created_at',{ascending:false});
+    const comps    = data || [];
+    if (!comps.length) { list.innerHTML='<div class="empty">No complaints yet.</div>'; return; }
+    list.innerHTML = `
+      <table class="ctable">
+        <thead><tr>
+          <th>Category</th><th>Description</th><th>Priority</th>
+          <th>Language</th><th>Status</th><th>Date</th>
+        </tr></thead>
+        <tbody>
+          ${comps.map(c=>`
+            <tr>
+              <td><strong>${c.category}</strong></td>
+              <td style="max-width:180px;font-size:0.8rem">${(c.description||'').substring(0,70)}...</td>
+              <td><span class="badge ${c.priority==='high'?'badge-red':c.priority==='medium'?'badge-orange':'badge-green'}">
+                ${(c.priority||'medium').toUpperCase()}</span></td>
+              <td>${CONFIG.LANGUAGES[c.language]?.english||c.language}</td>
+              <td><span class="badge ${c.status==='open'?'badge-blue':'badge-green'}">${c.status}</span></td>
+              <td style="font-size:0.75rem;color:#a0aec0">${new Date(c.created_at).toLocaleString('en-IN')}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) { list.innerHTML='<div class="empty">Error loading complaints.</div>'; }
+}
+
+// ── SEND TEMPLATE ──────────────────────────────────────────────
+async function loadTemplateDropdowns() {
+  allTemplates = await DB.getAllTemplates();
+  allCustomers = await DB.getAllCustomers();
+
+  const ts = document.getElementById('tmpl-sel');
+  allTemplates.forEach(t => {
+    const o = document.createElement('option');
+    o.value = t.id;
+    o.textContent = `${t.template_code.replace(/_/g,' ')}`;
+    ts.appendChild(o);
+  });
+
+  const cs = document.getElementById('tmpl-cust');
+  allCustomers.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = `${c.name} — ${CONFIG.LANGUAGES[c.preferred_language]?.english||c.preferred_language}`;
+    cs.appendChild(o);
+  });
+}
+
+function onTmplChange() {
+  const id   = document.getElementById('tmpl-sel').value;
+  const tmpl = allTemplates.find(t => t.id == id);
+  if (!tmpl) { document.getElementById('slots-area').classList.add('hidden'); return; }
+
+  const text  = tmpl.simplified_english || tmpl.english_text || '';
+  const slots = [...new Set([...text.matchAll(/\{(\w+)\}/g)].map(m=>m[1]))];
+  if (!slots.length) { document.getElementById('slots-area').classList.add('hidden'); return; }
+
+  document.getElementById('slots-area').classList.remove('hidden');
+  document.getElementById('slot-grid').innerHTML = slots.map(s=>`
+    <div>
+      <label style="display:block;font-size:0.78rem;font-weight:700;color:#4a5568;margin-bottom:4px">
+        ${s.replace(/_/g,' ').toUpperCase()}
+      </label>
+      <input type="text" id="slot-${s}" placeholder="${s.replace(/_/g,' ')}">
+    </div>`).join('');
+
+  document.getElementById('tmpl-preview').style.display = 'none';
+}
+
+function getSlots() {
+  const id   = document.getElementById('tmpl-sel').value;
+  const tmpl = allTemplates.find(t => t.id == id);
+  if (!tmpl) return {};
+  const text = tmpl.simplified_english || tmpl.english_text || '';
+  const keys = [...new Set([...text.matchAll(/\{(\w+)\}/g)].map(m=>m[1]))];
+  const vals = {};
+  keys.forEach(k => { const el=document.getElementById(`slot-${k}`); vals[k]=el?el.value.trim():''; });
+  return vals;
+}
+
+async function previewTemplate() {
+  const tid  = document.getElementById('tmpl-sel').value;
+  const cid  = document.getElementById('tmpl-cust').value;
+  if (!tid || !cid) { toast('Select template and customer.', true); return; }
+  const tmpl = allTemplates.find(t => t.id == tid);
+  const cust = allCustomers.find(c => c.id == cid);
+  if (!tmpl || !cust) return;
+  const lang  = cust.preferred_language || 'en';
+  const vals  = getSlots();
+  const filled = Templates.getForLanguage(tmpl, lang, vals);
+  const prev   = document.getElementById('tmpl-preview');
+  prev.style.display = 'block';
+  prev.innerHTML = `<strong>Preview for ${cust.name} in ${CONFIG.LANGUAGES[lang]?.english}:</strong><br>${NumericGuard.highlight(filled)}`;
+}
+
+async function sendTemplate() {
+  const tid = document.getElementById('tmpl-sel').value;
+  const cid = document.getElementById('tmpl-cust').value;
+  if (!tid || !cid) { toast('Select template and customer.', true); return; }
+  const tmpl = allTemplates.find(t => t.id == tid);
+  const cust = allCustomers.find(c => c.id == cid);
+  if (!tmpl || !cust) return;
+  const lang     = cust.preferred_language || 'en';
+  const vals     = getSlots();
+  const engText  = Templates.fill(tmpl.simplified_english || tmpl.english_text || '', vals);
+  const custText = Templates.getForLanguage(tmpl, lang, vals);
+
+  const conv = await DB.createConversation(cust.id, tmpl.id, lang);
+  if (!conv) { toast('Error creating conversation.', true); return; }
+
+  await DB.saveMessage(conv.id, 'bank', 'template',
+    engText, custText, 'en', lang, NumericGuard.extract(engText));
+  await DB.log('template_sent', cust.id, conv.id,
+    `${tmpl.template_code} → ${cust.name} in ${CONFIG.LANGUAGES[lang]?.english}`);
+
+  const statEl = document.getElementById('send-status');
+  statEl.style.cssText = 'display:block;padding:10px 14px;border-radius:8px;font-weight:600;background:#f0fff4;color:#276749;border:1px solid #9ae6b4;margin-top:10px;';
+  statEl.textContent = `✅ Sent to ${cust.name} in ${CONFIG.LANGUAGES[lang]?.english}`;
+
+  toast(`✅ Template sent to ${cust.name}!`);
+  loadStats();
+}
+
+// ── ANALYTICS ─────────────────────────────────────────────────
+async function loadAnalytics() {
+  try {
+    const { data: comps } = await SC.from('complaints').select('*');
+    const all     = comps || [];
+    const byCat   = {}; const byLang = {};
+    let fraud=0; let high=0;
+    all.forEach(c => {
+      byCat[c.category]  = (byCat[c.category]||0)  + 1;
+      byLang[c.language] = (byLang[c.language]||0) + 1;
+      if (c.category==='fraud') fraud++;
+      if (c.priority==='high')  high++;
+    });
+
+    const CAT_COLORS = {atm:'#2b6cb0',upi:'#276749',card:'#c05621',fraud:'#c53030',loan:'#6b46c1',account:'#718096'};
+    const catMax = Math.max(...Object.values(byCat),1);
+    document.getElementById('chart-cat').innerHTML = Object.entries(byCat).map(([k,v])=>`
+      <div class="chart-row">
+        <div class="chart-lbl">${k}</div>
+        <div class="chart-wrap">
+          <div class="chart-bar" style="width:${Math.round(v/catMax*100)}%;background:${CAT_COLORS[k]||'#718096'}">${v}</div>
+        </div>
+      </div>`).join('') || '<div class="empty">No data</div>';
+
+    const LANG_C = ['#2b6cb0','#276749','#c05621','#6b46c1','#c53030','#d69e2e'];
+    const lMax   = Math.max(...Object.values(byLang),1);
+    document.getElementById('chart-lang').innerHTML = Object.entries(byLang).map(([k,v],i)=>`
+      <div class="chart-row">
+        <div class="chart-lbl">${CONFIG.LANGUAGES[k]?.english||k}</div>
+        <div class="chart-wrap">
+          <div class="chart-bar" style="width:${Math.round(v/lMax*100)}%;background:${LANG_C[i%LANG_C.length]}">${v}</div>
+        </div>
+      </div>`).join('') || '<div class="empty">No data</div>';
+
+    document.getElementById('analytics-summary').innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+        <div style="text-align:center;padding:14px;background:#dbeafe;border-radius:10px;">
+          <div style="font-size:1.8rem;font-weight:700;color:#1e40af">${all.length}</div>
+          <div style="font-size:0.75rem;color:#718096">Total Complaints</div>
+        </div>
+        <div style="text-align:center;padding:14px;background:#fee2e2;border-radius:10px;">
+          <div style="font-size:1.8rem;font-weight:700;color:#991b1b">${fraud}</div>
+          <div style="font-size:0.75rem;color:#718096">Fraud Cases</div>
+        </div>
+        <div style="text-align:center;padding:14px;background:#ffedd5;border-radius:10px;">
+          <div style="font-size:1.8rem;font-weight:700;color:#9a3412">${high}</div>
+          <div style="font-size:0.75rem;color:#718096">High Priority</div>
+        </div>
+        <div style="text-align:center;padding:14px;background:#dcfce7;border-radius:10px;">
+          <div style="font-size:1.8rem;font-weight:700;color:#166534">${all.length-high}</div>
+          <div style="font-size:0.75rem;color:#718096">Normal Priority</div>
+        </div>
+      </div>`;
+  } catch(e) { console.log('Analytics error:', e); }
+}
+
+// ── AUDIT ──────────────────────────────────────────────────────
+async function loadAudit() {
+  const list   = document.getElementById('audit-list');
+  const events = await DB.getAuditLog(100);
+  if (!events.length) { list.innerHTML='<div class="empty">No events.</div>'; return; }
+  list.innerHTML = `
+    <table class="ctable">
+      <thead><tr><th>Event</th><th>Description</th><th>Time</th></tr></thead>
+      <tbody>
+        ${events.map((e,i)=>`
+          <tr>
+            <td><span class="badge badge-blue" style="font-size:0.7rem">${e.event_type}</span></td>
+            <td style="font-size:0.82rem;color:#4a5568">${e.description}</td>
+            <td style="font-size:0.75rem;color:#a0aec0;white-space:nowrap">
+              ${new Date(e.logged_at).toLocaleString('en-IN')}
+            </td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── TABS ───────────────────────────────────────────────────────
+function sw(name) {
+  ['chat','esc','comp','send','analytics','audit'].forEach(p => {
+    document.getElementById(`pane-${p}`).classList.toggle('hidden', p!==name);
+    document.getElementById(`tab-${p}`).classList.toggle('active',  p===name);
+  });
+  if (name==='esc')       loadEscalations();
+  if (name==='comp')      loadComplaints();
+  if (name==='analytics') loadAnalytics();
+  if (name==='audit')     loadAudit();
+}
+
+function toast(msg, isErr=false) {
+  const t = document.createElement('div');
+  t.className = 'toast'+(isErr?' err':'');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 3500);
+}
+
+window.addEventListener('beforeunload', () => { if(pollTimer) clearInterval(pollTimer); });
+init();
+</script>
+</body>
+</html>
